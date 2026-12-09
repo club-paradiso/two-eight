@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# fetched third-party runtime assets (see scripts/fetch-assets.mjs)
+public/mediapipe/
+public/models/
+
+# generated test media (see scripts/make-test-media.mjs)
+e2e/.media/
+
+# test output
+test-results/
+playwright-report/
+coverage/
+.vitest/
+
+# misc
+.DS_Store
+*.log
+.vercel

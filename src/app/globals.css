@@ -1,0 +1,255 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+@custom-variant coarse (@media (pointer: coarse));
+@custom-variant landscape-short (@media (orientation: landscape) and (max-height: 520px));
+
+/* ------------------------------------------------------------------ *
+ * Two-Eight design tokens
+ * Dark is the brand default. Light is a first-class alternative.
+ * Acid Lime is reserved for meaning: the active count, the loop region,
+ * the primary action. It is never used as decoration.
+ * ------------------------------------------------------------------ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --te-canvas: #181918;
+  --te-stage: #101110;
+  --te-surface: #232522;
+  --te-surface-2: #2c2e2b;
+  --te-line: #353733;
+  --te-line-strong: #50534d;
+  --te-ink: #f5f5f0;
+  --te-ink-2: #a4a79f;
+  --te-ink-3: #7d8078;
+  --te-accent: #d5fa76;
+  --te-accent-ink: #101110;
+  --te-accent-text: #d5fa76;
+  --te-accent-soft: rgb(213 250 118 / 0.14);
+  --te-success: #7bd88f;
+  --te-warning: #f2c14e;
+  --te-danger: #ff8a7a;
+  --te-danger-soft: rgb(255 138 122 / 0.14);
+  --te-focus: #d5fa76;
+  --te-scrim: rgb(16 17 16 / 0.72);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --te-canvas: #f5f5f0;
+  --te-stage: #101110;
+  --te-surface: #edeee9;
+  --te-surface-2: #e2e4dd;
+  --te-line: #d3d5cd;
+  --te-line-strong: #a4a79f;
+  --te-ink: #181918;
+  --te-ink-2: #565952;
+  --te-ink-3: #6f726a;
+  --te-accent: #d5fa76;
+  --te-accent-ink: #101110;
+  --te-accent-text: #44600a;
+  --te-accent-soft: rgb(120 160 20 / 0.16);
+  --te-success: #1c7438;
+  --te-warning: #855600;
+  --te-danger: #b3261e;
+  --te-danger-soft: rgb(179 38 30 / 0.1);
+  --te-focus: #181918;
+  --te-scrim: rgb(24 25 24 / 0.5);
+}
+
+@theme inline {
+  --color-canvas: var(--te-canvas);
+  --color-stage: var(--te-stage);
+  --color-surface: var(--te-surface);
+  --color-surface-2: var(--te-surface-2);
+  --color-line: var(--te-line);
+  --color-line-strong: var(--te-line-strong);
+  --color-ink: var(--te-ink);
+  --color-ink-2: var(--te-ink-2);
+  --color-ink-3: var(--te-ink-3);
+  --color-accent: var(--te-accent);
+  --color-accent-ink: var(--te-accent-ink);
+  --color-accent-text: var(--te-accent-text);
+  --color-accent-soft: var(--te-accent-soft);
+  --color-success: var(--te-success);
+  --color-warning: var(--te-warning);
+  --color-danger: var(--te-danger);
+  --color-danger-soft: var(--te-danger-soft);
+  --color-scrim: var(--te-scrim);
+
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
+    'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+
+  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    background: var(--te-canvas);
+    color: var(--te-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: 'ss06' on;
+  }
+
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    line-height: 1.5;
+    /* Korean wraps by word, not by syllable; long tokens still break. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* While the stored language differs from the prerendered one, hide text for a frame instead of flashing it. */
+  html[data-i18n-pending] body {
+    visibility: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--te-focus);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role='button'],
+  a,
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background: var(--te-accent);
+    color: var(--te-accent-ink);
+  }
+
+  /* Thin, quiet scrollbars for tool panels. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--te-line-strong) transparent;
+  }
+}
+
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' on;
+  }
+  .timecode {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .eyebrow {
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--te-ink-2);
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pl-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+  .pr-safe {
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Guarantees a 44px hit area on touch devices without changing visual size. */
+  .hit-44 {
+    position: relative;
+  }
+  .hit-44::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@keyframes te-count-pulse {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes te-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes te-sheet-up {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
