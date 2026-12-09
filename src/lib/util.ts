@@ -93,7 +93,7 @@ export function errorMessage(error: unknown): string {
 }
 
 /** Tiny typed event emitter used by the engines (no DOM dependency, so it runs in workers and tests). */
-export class Emitter<Events extends Record<string, unknown>> {
+export class Emitter<Events extends object> {
   private listeners: { [K in keyof Events]?: Set<(payload: Events[K]) => void> } = {};
 
   on<K extends keyof Events>(event: K, handler: (payload: Events[K]) => void): () => void {
