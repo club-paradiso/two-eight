@@ -70,6 +70,8 @@ export type SourceRole =
   | 'practice'
   | 'other';
 
+export const SOURCE_ROLES: readonly SourceRole[] = ['reference', 'mirrored', 'slow', 'tutorial', 'member-focus', 'practice', 'other'];
+
 /** Where the bytes of a local / recorded video live on this device. */
 export type BlobLocation =
   | 'opfs'
