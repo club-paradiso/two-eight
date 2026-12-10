@@ -34,8 +34,10 @@ have on port 3000, set `E2E_PORT=3000`.
 
 ## Open work, in priority order
 
-1. **Pose comparison panel** in the compare view (`PoseComparisonSlot` in
-   `src/features/studio/camera/compare-companion.tsx`): see the status file for its current state.
+1. **Pose comparison on real dancing**: the panel works end to end, but only synthetic input was available.
+   Record a real take against a real dance video and check that findings match what a teacher would say.
+   The pose cache keeps one analysis per source, so comparing a different part of the same reference
+   re-analyses it.
 2. **Real-device pass** with `MANUAL_DEVICE_CHECKLIST.md` on iPhone (Safari), iPad, a Mac and an Android
    phone. Safari is the biggest unknown: MediaRecorder formats, OPFS, Web Speech, wake lock and fullscreen
    all differ there. Update `COMPATIBILITY_MATRIX.md` with what was actually seen.

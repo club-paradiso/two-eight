@@ -17,6 +17,7 @@ import { useStudio } from '../studio-context';
 import { useFrame } from '../use-player';
 import { LayoutPicker } from './layout-picker';
 import { followerCommand, nudgeOffset, takesFor, type CompanionLayoutPreference } from './logic';
+import { PoseComparison } from './pose-comparison';
 
 export type CompareMode = 'side' | 'ghost';
 
@@ -252,9 +253,9 @@ export function CompareCompanion({
 }
 
 /**
- * Reserved for pose comparison (reference vs. take, aligned by `offsetSec`). The pose engine is not
- * wired in yet, so this renders nothing: no placeholder score, no inert control.
+ * Movement analysis of the reference against this take, aligned by `offsetSec`
+ * (takeTime = referenceTime + offsetSec). Runs only when the user asks; see `PoseComparison`.
  */
-export function PoseComparisonSlot(_props: { referenceId: string; takeId: string; offsetSec: number }) {
-  return null;
+export function PoseComparisonSlot(props: { referenceId: string; takeId: string; offsetSec: number }) {
+  return <PoseComparison key={`${props.referenceId}|${props.takeId}`} {...props} />;
 }

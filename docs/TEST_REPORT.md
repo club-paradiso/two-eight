@@ -27,6 +27,8 @@ Environment for every run below: Linux container, 4 vCPU (Intel Xeon 2.1 GHz), h
   open compare, check one transport drives both videos and pause stops both.
 - **practice**: "Full run" starts from 0:00 at 1.0× even when the video was elsewhere at 0.5×, shows one pass,
   and ends paused with the plan marked done.
+- **camera, movement analysis**: analysis runs only when asked, can be cancelled, and with the fake camera
+  (no person in the take) reports "pose not visible" instead of a result.
 - **voice**: a stand-in recogniser replaces the Web Speech API (headless Chromium has no working speech
   service). Consent dialog, cancel keeps it off, allow starts listening in the app language, "slower" sets
   0.9×, a long sentence is ignored, "loop" without A-B is refused with a message, play/stop drive the video,

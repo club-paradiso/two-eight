@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { importAndOpen, openApp } from './support/app';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { MEDIA, importAndOpen, openApp } from './support/app';
 
 /** Chromium's synthetic camera and microphone stand in for real devices. */
 test.use({
@@ -59,4 +61,51 @@ test('camera beside the reference: record, review, save, compare in sync', async
   await expect
     .poll(() => page.evaluate(() => document.querySelector<HTMLVideoElement>('[data-testid="compare-video"]')!.paused))
     .toBe(true);
+});
+
+test('compare: movement analysis runs on request, can be cancelled, and reports an unseen pose honestly', async ({ page }) => {
+  test.skip(!existsSync(join(MEDIA, 'pose-still.mp4')), 'pose-still.mp4 needs network once (pnpm test:media)');
+  test.setTimeout(240_000);
+  await openApp(page, '/');
+  await importAndOpen(page, 'pose-still.mp4');
+
+  await page.getByTestId('camera-toggle').click();
+  const turnOn = page.getByTestId('camera-turn-on');
+  await expect(turnOn.or(page.getByTestId('record-start'))).toBeVisible();
+  if (await turnOn.isVisible()) await turnOn.click();
+  await page.waitForFunction(isReady(), '[data-testid="camera-preview"] video');
+  await page.getByTestId('record-start').click();
+  await page.waitForTimeout(2500);
+  await page.getByTestId('record-stop').click();
+  await page.waitForFunction(isReady(), '[data-testid="take-player"]');
+  await page.getByTestId('take-save').click();
+  await expect(page.getByTestId('compare-toggle')).toBeVisible();
+  await page.evaluate(() => document.querySelector<HTMLVideoElement>('[data-testid="stage"] video')!.pause());
+  await page.getByTestId('camera-close').click();
+  await page.getByTestId('compare-toggle').click();
+
+  // Nothing runs until asked.
+  const panel = page.getByTestId('pose-compare');
+  await expect(panel).toContainText('nothing is uploaded');
+  await expect(page.getByTestId('pose-running')).toHaveCount(0);
+
+  // Real progress, and Cancel stops it.
+  await page.getByTestId('pose-run').click();
+  await expect(page.getByTestId('pose-running')).toBeVisible();
+  await page.getByTestId('pose-cancel').click();
+  await expect(page.getByTestId('pose-run')).toBeVisible();
+  await expect(panel).toContainText('Analysis stopped');
+
+  // Chromium's synthetic camera shows no person: the honest outcome is "pose not visible", no numbers.
+  await page.getByTestId('pose-run').click();
+  const outcome = page.getByTestId('pose-insufficient');
+  await expect(outcome).toBeVisible({ timeout: 180_000 });
+  await expect(outcome).toHaveAttribute('data-reason', 'pose-not-visible');
+  await expect(outcome).toContainText('Step back so your whole body');
+  await expect(page.getByTestId('pose-results')).toHaveCount(0);
+
+  // Reopening is instant: both analyses come from the on-device cache.
+  await page.getByTestId('compare-close').click();
+  await page.getByTestId('compare-toggle').click();
+  await expect(page.getByTestId('pose-insufficient')).toBeVisible({ timeout: 5_000 });
 });
