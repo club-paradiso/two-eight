@@ -33,6 +33,8 @@ export function parseStartParam(raw: string | null): number | undefined {
   if (hms && (hms[1] || hms[2] || hms[3])) {
     return Number(hms[1] ?? 0) * 3600 + Number(hms[2] ?? 0) * 60 + Number(hms[3] ?? 0);
   }
+  const clock = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(raw);
+  if (clock) return Number(clock[1] ?? 0) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
   return undefined;
 }
 
@@ -62,6 +64,8 @@ export function parseYouTubeUrl(input: string): YouTubeParseResult {
   } else if (segments[0] && ['embed', 'shorts', 'live', 'v'].includes(segments[0])) {
     videoId = segments[1] ?? null;
   }
+  // `/embed/videoseries?list=…` is the official playlist embed; "videoseries" merely looks like an 11-char id.
+  if (segments[0] === 'embed' && videoId === 'videoseries') videoId = null;
 
   if (!videoId || !ID.test(videoId)) {
     if (url.searchParams.has('list') || segments[0] === 'playlist') return { ok: false, error: 'playlist-only' };
@@ -97,7 +101,8 @@ export function buildSearchQuery(parts: { artist?: string; song?: string; member
     .map((part) => part?.trim())
     .filter((part): part is string => Boolean(part));
   if (preset) words.push(PRESET_TERMS[preset]);
-  return words.join(' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  // Drop a high surrogate left dangling by the cut: a lone surrogate makes encodeURIComponent throw.
+  return words.join(' ').replace(/\s+/g, ' ').trim().slice(0, 200).replace(/[\uD800-\uDBFF]$/, '');
 }
 
 /** The official results page — the no-API-key fallback. */

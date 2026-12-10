@@ -97,6 +97,9 @@ export function setSourceView(id: string, view: Partial<ViewState>): Promise<Sou
 export async function deleteSource(sourceId: string): Promise<void> {
   const source = await getRecord('sources', sourceId);
   if (!source) return;
+  // After `duplicateProject` several sources point at the same bytes: decide before anything is
+  // tombstoned whether another live source still needs them.
+  const blobShared = await isBlobShared(source);
   const [sections, bookmarks, keyframes] = await Promise.all([
     listByIndex('sections', 'sourceId', sourceId),
     listByIndex('bookmarks', 'sourceId', sourceId),
@@ -107,7 +110,7 @@ export async function deleteSource(sourceId: string): Promise<void> {
   await softDelete('keyframes', keyframes.map((k) => k.id));
   await softDelete('beatGrids', [sourceId]);
   await deleteAnalysesForSource(sourceId);
-  await removeBlob(source.storage, source.blobKey);
+  if (!blobShared) await removeBlob(source.storage, source.blobKey);
   if (source.storage === 'handle') await hardDelete('meta', [handleMetaKey(sourceId)]);
   await softDelete('sources', [sourceId]);
 
@@ -234,7 +237,7 @@ export interface NewSectionInput {
 export async function addSection(input: NewSectionInput, existing: readonly Section[] = []): Promise<Section> {
   const stamp = now();
   const start = Math.max(0, Math.min(input.startSec, input.endSec));
-  const end = Math.max(input.startSec, input.endSec);
+  const end = Math.max(start, input.startSec, input.endSec);
   const section: Section = {
     id: newId(),
     projectId: input.projectId,

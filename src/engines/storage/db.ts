@@ -216,13 +216,17 @@ export async function listAllRecords<S extends SyncedStoreName>(store: S): Promi
   return (await db.getAll(store)) as SyncedStores[S][];
 }
 
+/** Stores that also carry a `sourceId` index; every indexed store has `projectId`. */
+type SourceIndexedStore = 'sections' | 'bookmarks' | 'keyframes';
+export type IndexOf<S extends string> = S extends SourceIndexedStore ? 'projectId' | 'sourceId' : 'projectId';
+
 export async function listByIndex<S extends 'sources' | 'sections' | 'bookmarks' | 'keyframes' | 'sessions' | 'beatGrids'>(
   store: S,
-  index: 'projectId' | 'sourceId',
+  index: IndexOf<S>,
   value: string,
 ): Promise<SyncedStores[S][]> {
   const db = await getDB();
-  // The index names are validated per store by the schema; the union is narrowed at the call sites.
+  // `IndexOf` restricts the index to the ones the schema creates for this store.
   const all = (await (db as unknown as IDBPDatabase).getAllFromIndex(store, index, value)) as SyncedStores[S][];
   return all.filter((record) => !record.deletedAt);
 }

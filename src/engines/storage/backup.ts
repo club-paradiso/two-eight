@@ -241,7 +241,9 @@ export async function eraseAllLocalData(): Promise<void> {
 /* ------------------------------------------------------------------ */
 
 /** Keeps only known keys with the right primitive types; anything else falls back to the default. */
-export function sanitizeSettings(input: Partial<Settings>): Settings {
+export function sanitizeSettings(raw: Partial<Settings>): Settings {
+  // Never throws: a non-object (e.g. `null` parsed from a corrupt store) means "all defaults".
+  const input = (raw && typeof raw === 'object' ? raw : {}) as Partial<Settings>;
   const d = DEFAULT_SETTINGS;
   const oneOf = <T extends string | number>(value: unknown, allowed: readonly T[], fallback: T): T =>
     allowed.includes(value as T) ? (value as T) : fallback;

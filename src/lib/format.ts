@@ -7,9 +7,10 @@ import type { Language } from './types';
 export function formatTimecode(seconds: number, opts: { fraction?: 0 | 1 | 2 | 3 } = {}): string {
   const fraction = opts.fraction ?? 2;
   if (!Number.isFinite(seconds)) return '--:--';
-  const negative = seconds < 0;
   const scale = 10 ** fraction;
   const total = Math.round(Math.abs(seconds) * scale);
+  // Only signed when something non-zero is shown: -0.001 s is "0:00.00", not "-0:00.00".
+  const negative = seconds < 0 && total > 0;
   const whole = Math.floor(total / scale);
   const frac = total % scale;
   const h = Math.floor(whole / 3600);

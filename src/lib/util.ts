@@ -43,12 +43,15 @@ export function assertNever(value: never): never {
 }
 
 export function groupBy<T, K extends string | number>(items: readonly T[], key: (item: T) => K): Record<K, T[]> {
-  const out = {} as Record<K, T[]>;
+  // A Map, not `out[k] ??= []`: keys such as "constructor" or "__proto__" would hit Object.prototype.
+  const groups = new Map<K, T[]>();
   for (const item of items) {
     const k = key(item);
-    (out[k] ??= []).push(item);
+    const group = groups.get(k);
+    if (group) group.push(item);
+    else groups.set(k, [item]);
   }
-  return out;
+  return Object.fromEntries(groups) as Record<K, T[]>;
 }
 
 export function uniq<T>(items: readonly T[]): T[] {
@@ -86,7 +89,8 @@ export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === 'string') return error;
   try {
-    return JSON.stringify(error);
+    // JSON.stringify returns undefined (not a string) for undefined, functions and symbols.
+    return JSON.stringify(error) ?? String(error);
   } catch {
     return String(error);
   }

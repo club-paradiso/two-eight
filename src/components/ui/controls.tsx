@@ -110,7 +110,7 @@ export function Segmented<T extends string | number>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx('inline-flex rounded-md bg-stage p-0.5 ring-1 ring-line', className)}>
+    <div role="radiogroup" aria-label={label} className={clsx('inline-flex rounded-md bg-surface p-0.5 ring-1 ring-line', className)}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -124,9 +124,10 @@ export function Segmented<T extends string | number>({
             disabled={option.disabled}
             onClick={() => onChange(option.value)}
             className={clsx(
-              'tnum min-w-9 flex-1 rounded-sm px-2.5 font-medium transition-colors disabled:opacity-35',
-              size === 'sm' ? 'h-7 text-xs' : 'h-9 text-[13px]',
-              selected ? 'bg-surface-2 text-ink shadow-sm' : 'text-ink-2 hover:text-ink',
+              'tnum min-w-0 flex-1 rounded-sm px-2 py-1 font-medium leading-tight transition-colors disabled:opacity-35',
+              size === 'sm' ? 'min-h-7 text-xs coarse:min-h-10' : 'min-h-9 text-[13px] coarse:min-h-11',
+              // Selection is shown by an inverted fill plus aria-checked, never by colour alone.
+              selected ? 'bg-ink text-canvas' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
             )}
           >
             {option.label}
@@ -165,23 +166,23 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
 }
 
 export function TextInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={clsx(inputBase, 'h-10', className)} {...rest} />;
+  return <input className={clsx(inputBase, 'h-10 coarse:h-11', className)} {...rest} />;
 }
 
 export function TextArea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea className={clsx(inputBase, 'min-h-24 resize-y py-2 leading-6', className)} {...rest} />;
 }
 
+/* The chevron is an inline background so it needs no wrapper element (callers size the <select> itself). */
+const SELECT_CHEVRON =
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a4a79f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>\")";
+
 /** Native select: best keyboard, screen-reader and mobile picker behaviour for free. */
-export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select({ className, children, style, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
-      className={clsx(
-        inputBase,
-        'h-10 appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pr-8',
-        "bg-[url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a4a79f' stroke-width='2'><path d='m6 9 6 6 6-6'/></svg>\")]",
-        className,
-      )}
+      className={clsx(inputBase, 'h-10 appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pr-8 coarse:h-11', className)}
+      style={{ backgroundImage: SELECT_CHEVRON, ...style }}
       {...rest}
     >
       {children}
