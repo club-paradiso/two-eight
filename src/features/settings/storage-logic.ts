@@ -23,6 +23,8 @@ export interface StoredVideo {
   sizeBytes: number | null;
   /** The record says the bytes are here, but the blob store does not have them. */
   missing: boolean;
+  /** Path of the copy in the user's cloud storage (`<user id>/<blob key>`), or null when there is none. */
+  cloudPath: string | null;
   /** Other live sources that point at the same stored bytes (left behind by "Duplicate project"). */
   sharedWith: Array<{ sourceId: string; projectId: string; projectTitle: string | null }>;
 }
@@ -73,6 +75,7 @@ export function buildStoredVideos(
       blobKey: key,
       sizeBytes,
       missing,
+      cloudPath: source.cloudPath ?? null,
       sharedWith,
     });
   }

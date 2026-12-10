@@ -15,11 +15,23 @@
  *      play cloud media with `backend.media.signedUrl(blobKey)`.
  *   7. Switching sync off → `engine.stop()`; sign-out → `backend.auth.signOut()`;
  *      "Delete cloud data and account" → `backend.auth.deleteAccount()`.
+ *
+ * The app does all of the above through `CloudSyncController` (controller.ts), created once
+ * in src/hooks/use-cloud-sync.ts. Cloud copies of deleted sources are removed through the
+ * queue in src/engines/storage/cloud-media.ts.
  */
 
 export { CloudNotConfiguredError, inspectCloudConfig, isCloudConfigured, readCloudConfig } from './config';
 export type { CloudConfig, CloudConfigProblem } from './config';
 export { remoteAccepts, resolveConflict } from './conflict';
+export {
+  CloudCopyNotOwnedError,
+  CloudSignedOutError,
+  CloudSyncController,
+  CloudVideoUnavailableError,
+  parseCloudPath,
+} from './controller';
+export type { CloudBackendPhase, CloudSyncControllerDeps, CloudSyncSnapshot, CloudSyncStoragePort, CloudUploadProgress } from './controller';
 export type { ConflictDecision } from './conflict';
 export { SYNC_META, SyncEngine, SyncInterruptedError } from './engine';
 export type { EventTargetLike, SyncEngineOptions, SyncInterruption } from './engine';

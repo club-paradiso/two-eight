@@ -4,16 +4,20 @@ import clsx from 'clsx';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, IconButton } from '@/components/ui/button';
-import { Notice, Tag } from '@/components/ui/controls';
+import { Notice, ProgressBar, Tag } from '@/components/ui/controls';
 import { Confirm } from '@/components/ui/dialog';
 import { estimateStorage, requestPersistence, storagePressure, type StorageEstimate } from '@/engines/storage/blob-store';
 import { getRecord, listByIndex, listRecords } from '@/engines/storage/db';
 import { deleteSource } from '@/engines/storage/library';
+import { CloudCopyNotOwnedError, CloudVideoUnavailableError, type CloudSyncController } from '@/engines/sync/controller';
+import { useCloudSync } from '@/hooks/use-cloud-sync';
 import { useCapabilities } from '@/hooks/use-env';
 import { useLiveQuery } from '@/hooks/use-live-query';
 import { fmt, useLang, useT } from '@/i18n';
 import { formatBytes, formatPercent } from '@/lib/format';
+import { useSettings } from '@/stores/settings';
 import { clearAnalysisCache, countAnalysisCache } from './analysis-cache';
+import { cloudVideoAction, isCancellation, uploadRatio } from './cloud-sync-logic';
 import { loadBlobInventory } from './inventory';
 import { Details, InlineStatus, SettingsSection } from './parts';
 import { buildStoredVideos, cascadeParts, totalStoredBytes, type StoredVideo } from './storage-logic';
@@ -127,6 +131,7 @@ function StoredVideos() {
     ['sources', 'projects', 'blobs'],
   );
   const [pending, setPending] = useState<PendingDelete | null>(null);
+  const { cloud, snapshot } = useCloudSync();
   const [status, setStatus] = useState<{ tone: 'success' | 'danger'; text: string; detail?: string } | null>(null);
 
   const untitled = t.common.untitled;
@@ -159,6 +164,17 @@ function StoredVideos() {
       const lines = [
         video.sharedWith.length > 0 ? fmt(s.confirmRemovesShared, { title, projects: projectNames(video) }) : fmt(s.confirmRemovesFile, { title }),
         parts.length > 0 ? fmt(s.confirmAlsoParts, { parts: joinList(parts, lang) }) : s.confirmAlsoCache,
+        // deleteSource queues the cloud copy for removal when no other source uses it (cloud-media.ts);
+        // it is removed while its own account is signed in here, so say when that will be.
+        ...(video.cloudPath && video.sharedWith.length === 0
+          ? [
+              cloud === null
+                ? s.confirmCloudKept
+                : snapshot.user && video.cloudPath.startsWith(`${snapshot.user.id}/`)
+                  ? s.confirmAlsoCloud
+                  : s.confirmAlsoCloudLater,
+            ]
+          : []),
         video.projectTitle !== null ? fmt(s.confirmKeeps, { project: video.projectTitle || untitled }) : s.confirmKeepsNoProject,
       ];
       setPending({ video, description: lines.join(' ') });
@@ -220,6 +236,7 @@ function StoredVideos() {
                       {s.missing}
                     </Tag>
                   ) : null}
+                  <CloudCopy video={video} title={titleOf(video)} />
                 </div>
                 <p className="tnum shrink-0 text-right text-[13px] text-ink-2">
                   {video.sizeBytes !== null ? formatBytes(video.sizeBytes, lang) : video.missing ? null : s.sizeUnknown}
@@ -248,6 +265,129 @@ function StoredVideos() {
         confirmLabel={s.confirmDelete}
         destructive
         onConfirm={() => void confirmDelete()}
+      />
+    </div>
+  );
+}
+
+type CloudConfirm = { kind: 'upload' | 'remove'; video: StoredVideo; title: string } | null;
+
+/**
+ * Per-video cloud copy: "Keep a copy in the cloud" (an explicit, confirmed pick — the only
+ * way a video is ever uploaded), progress with cancel, and removing the copy. Rendered only
+ * when the action can work; otherwise at most a tag saying a copy exists.
+ */
+function CloudCopy({ video, title }: { video: StoredVideo; title: string }) {
+  const t = useT();
+  const lang = useLang();
+  const s = t.settings.storage;
+  const { cloud, snapshot } = useCloudSync();
+  const enabled = useSettings().cloudSyncEnabled;
+  // Set only while an upload started from this screen is running, so it can be cancelled.
+  const [abort, setAbort] = useState<AbortController | null>(null);
+  const [confirm, setConfirm] = useState<CloudConfirm>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ tone: 'success' | 'neutral' | 'danger'; text: string; detail?: string } | null>(null);
+
+  const progress = snapshot.uploads[video.sourceId];
+  const action = cloudVideoAction(video, {
+    usable: cloud !== null && snapshot.phase === 'ready' && enabled,
+    userId: snapshot.user?.id ?? null,
+    uploading: progress !== undefined,
+  });
+  if (action === 'none') return null;
+
+  const upload = async (controller: CloudSyncController) => {
+    const controllerAbort = new AbortController();
+    setAbort(controllerAbort);
+    setStatus(null);
+    try {
+      await controller.uploadVideo(video.sourceId, controllerAbort.signal);
+      setStatus({ tone: 'success', text: fmt(s.cloudUploaded, { title }) });
+    } catch (error) {
+      if (isCancellation(error)) setStatus({ tone: 'neutral', text: fmt(s.cloudCancelled, { title }) });
+      else if (error instanceof CloudVideoUnavailableError) setStatus({ tone: 'danger', text: fmt(s.cloudNotHere, { title }) });
+      else setStatus({ tone: 'danger', text: fmt(s.cloudUploadFailed, { title }), detail: errorText(error) });
+    } finally {
+      setAbort(null);
+    }
+  };
+
+  const remove = async (controller: CloudSyncController) => {
+    setBusy(true);
+    setStatus(null);
+    try {
+      await controller.removeCloudCopy(video.sourceId);
+      setStatus({ tone: 'success', text: fmt(s.cloudRemoved, { title }) });
+    } catch (error) {
+      setStatus(
+        error instanceof CloudCopyNotOwnedError
+          ? { tone: 'danger', text: fmt(s.cloudOtherAccount, { title }) }
+          : { tone: 'danger', text: fmt(s.cloudRemoveFailed, { title }), detail: errorText(error) },
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ratio = uploadRatio(progress);
+
+  return (
+    <div className="mt-1">
+      {action === 'tag-only' || action === 'remove' || action === 'other' ? <Tag className="mr-2">{s.inCloud}</Tag> : null}
+      {action === 'upload' && cloud ? (
+        <Button variant="ghost" size="sm" className="-ml-2.5" onClick={() => setConfirm({ kind: 'upload', video, title })}>
+          {s.cloudKeep}
+        </Button>
+      ) : null}
+      {action === 'remove' && cloud ? (
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirm({ kind: 'remove', video, title })}>
+          {s.cloudRemove}
+        </Button>
+      ) : null}
+      {action === 'uploading' ? (
+        <div className="mt-1 flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="tnum text-[13px] leading-5 text-ink-2">
+              {ratio === null ? s.cloudUploadingShort : `${s.cloudUploadingShort} ${formatPercent(ratio, lang)}`}
+            </p>
+            {ratio !== null ? <ProgressBar ratio={ratio} label={fmt(s.cloudUploading, { title })} className="mt-1" /> : null}
+          </div>
+          {abort ? (
+            <Button variant="ghost" size="sm" onClick={() => abort.abort()}>
+              {s.cloudCancel}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {status ? (
+        <>
+          <InlineStatus tone={status.tone}>{status.text}</InlineStatus>
+          {status.detail ? <Details summary={t.common.details}>{status.detail}</Details> : null}
+        </>
+      ) : null}
+      <Confirm
+        open={confirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirm(null);
+        }}
+        title={confirm?.kind === 'remove' ? s.cloudRemoveTitle : s.cloudKeepTitle}
+        description={
+          confirm?.kind === 'remove'
+            ? fmt(s.cloudRemoveBody, { title })
+            : video.sizeBytes !== null
+              ? fmt(s.cloudKeepBody, { title, size: formatBytes(video.sizeBytes, lang) })
+              : fmt(s.cloudKeepBodyNoSize, { title })
+        }
+        confirmLabel={confirm?.kind === 'remove' ? s.cloudRemove : s.cloudKeepConfirm}
+        destructive={confirm?.kind === 'remove'}
+        onConfirm={() => {
+          const kind = confirm?.kind;
+          setConfirm(null);
+          if (!cloud) return;
+          if (kind === 'upload') void upload(cloud);
+          else if (kind === 'remove') void remove(cloud);
+        }}
       />
     </div>
   );

@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Toaster, toast } from '@/components/ui/toast';
 import { getDB } from '@/engines/storage/db';
+import { useCloudSyncRunner } from '@/hooks/use-cloud-sync';
 import { useOnline } from '@/hooks/use-env';
 import { getT, useT } from '@/i18n';
 import { applyDocumentSettings, useSettingsStore } from '@/stores/settings';
@@ -132,6 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [hydrate]);
   useServiceWorker();
   useSystemThemeFollow();
+  useCloudSyncRunner();
 
   return (
     <>

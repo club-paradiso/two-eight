@@ -77,6 +77,13 @@ describe('buildStoredVideos', () => {
     expect(totalStoredBytes(list)).toBe(7_100);
   });
 
+  it('carries the cloud copy path when there is one', () => {
+    const sources = [source('a', 'p1', { cloudPath: 'u/blob-a' }), source('b', 'p1')];
+    const videos = buildStoredVideos(sources, projects, null);
+    expect(videos.find((v) => v.sourceId === 'a')?.cloudPath).toBe('u/blob-a');
+    expect(videos.find((v) => v.sourceId === 'b')?.cloudPath).toBeNull();
+  });
+
   it('gives a null project title when the project is gone', () => {
     const list = buildStoredVideos([source('a', 'gone')], projects, null);
     expect(list[0]!.projectTitle).toBeNull();
