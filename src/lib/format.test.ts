@@ -151,8 +151,8 @@ describe('formatRelative', () => {
   const DAY = 24 * HOUR;
 
   it.each([
-    [0, 'this minute'],
-    [-30 * SEC, 'this minute'],
+    [0, 'just now'],
+    [-30 * SEC, 'just now'],
     [-5 * MIN, '5 minutes ago'],
     [-90 * MIN, '1 hour ago'],
     [-3 * HOUR, '3 hours ago'],
@@ -166,6 +166,10 @@ describe('formatRelative', () => {
     [3 * DAY, 'in 3 days'],
   ])('en: %s ms → %s', (offset, text) => {
     expect(formatRelative(NOW + offset, 'en', NOW)).toBe(text);
+  });
+
+  it('says "방금" for the last minute in Korean', () => {
+    expect(formatRelative(NOW - 20 * SEC, 'ko', NOW)).toBe('방금');
   });
 
   it('speaks Korean', () => {

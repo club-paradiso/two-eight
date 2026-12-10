@@ -31,7 +31,7 @@ import { LatencyWindow } from './stats';
 import type { PoseBackend, PoseDetection, PoseModel } from './types';
 
 /** See `PoseEstimatorOptions.minPoseDetectionConfidence`. */
-export const DEFAULT_MIN_CONFIDENCE = 0.7;
+export const DEFAULT_MIN_CONFIDENCE = 0.8;
 
 export type PoseFrame = ImageBitmap | HTMLVideoElement | HTMLCanvasElement;
 
@@ -64,12 +64,14 @@ export interface PoseEstimatorOptions {
    */
   inputEdge?: number;
   /**
-   * Default 0.7 (MediaPipe's own default is 0.5). Measured: at 0.5 the lite model reports a
-   * confident "person" on a large white digit on black (8/240 frames of a test clip with nobody in
-   * it); at 0.7 that drops to 0 while a real full-body person stays detected in 100 % of frames.
+   * Default 0.8 (MediaPipe's own default is 0.5). Measured in Chromium: at 0.5 the lite model
+   * reports a confident "person" on a large white digit on black (8/240 frames of a clip with
+   * nobody in it); 0.7 removes it on the GPU delegate but not on the CPU delegate; 0.8 removes it
+   * on both, while a real full-body person stays detected in 100 % of frames. Evidence is thin
+   * (one synthetic false positive, one real photo): lower it if real dancers get dropped.
    */
   minPoseDetectionConfidence?: number;
-  /** Default 0.7, see above. */
+  /** Default 0.8, see above. */
   minPosePresenceConfidence?: number;
   /** Default 0.5 (MediaPipe default). */
   minTrackingConfidence?: number;

@@ -83,7 +83,7 @@ export function formatRelative(timestamp: number, language: Language, nowMs: num
   const diffSec = Math.round((timestamp - nowMs) / 1000);
   const abs = Math.abs(diffSec);
   const rtf = new Intl.RelativeTimeFormat(locale(language), { numeric: 'auto' });
-  if (abs < 60) return rtf.format(0, 'minute');
+  if (abs < 60) return language === 'ko' ? '방금' : 'just now';
   if (abs < 3600) return rtf.format(Math.trunc(diffSec / 60), 'minute');
   if (abs < 86_400) return rtf.format(Math.trunc(diffSec / 3600), 'hour');
   if (abs < 86_400 * 30) return rtf.format(Math.trunc(diffSec / 86_400), 'day');

@@ -233,6 +233,9 @@ export async function eraseAllLocalData(): Promise<void> {
   await tx.done;
   const { opfsStore } = await import('./blob-store');
   for (const entry of await opfsStore.list().catch(() => [])) await opfsStore.delete(entry.key);
+  // Chunks of interrupted recordings live in their own database (see recording/journal.ts).
+  const { clearRecordingJournal } = await import('@/engines/recording/journal');
+  await clearRecordingJournal();
   emitChange(['projects', 'sources', 'sections', 'beatGrids', 'bookmarks', 'keyframes', 'sessions', 'collections', 'analyses', 'blobs', 'meta']);
 }
 
