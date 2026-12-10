@@ -205,6 +205,24 @@ describe('grid from automatic detection', () => {
     expect(isValidGrid(grid)).toBe(true);
   });
 
+  it('lands every count after a tempo change on a whole beat, even with a slightly wrong segment tempo', () => {
+    const first = Array.from({ length: 40 }, (_, i) => i * 0.6); // 100 BPM, 40 beats → change at 24 s
+    const second = Array.from({ length: 40 }, (_, i) => 24 + i * 0.5); // 120 BPM
+    const grid = gridFromDetection({
+      beats: [...first, ...second],
+      bpm: 100,
+      // The detector reports 100.4 BPM for the first part: 40 beats would no longer fit exactly.
+      tempoSegments: [
+        { startSec: 0, bpm: 100.4 },
+        { startSec: 24.1, bpm: 120 },
+      ],
+    })!;
+    // The junction beat (index 40) must be count 1 of the sixth eight, not a fraction of a beat off.
+    expect(beatAtTime(grid, 24)).toBeCloseTo(40, 6);
+    for (const t of [24.5, 26, 30.5]) expect(beatAtTime(grid, t) % 1).toBeCloseTo(0, 6);
+    expect(countAtTime(grid, 24).count).toBe(1);
+  });
+
   it('returns null without a tempo', () => {
     expect(gridFromDetection({ beats: [], bpm: null, tempoSegments: [] })).toBeNull();
     expect(gridFromDetection({ beats: [1, 2], bpm: 60, tempoSegments: [] })).toBeNull();

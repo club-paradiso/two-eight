@@ -355,6 +355,15 @@ export function gridFromDetection(detected: DetectedTempo, anchorBeatIndex = 0, 
   }
   // The first segment's tempo applies from the anchor even if the anchor is later than its start.
   if (segments.length === 0) return null;
+  // Each junction sits on a tracked beat, so a whole number of beats must fit between two
+  // segment starts. Otherwise every count after the junction would be shifted by a fraction
+  // of a beat. Fit the earlier segment's tempo to that whole number (a tiny change).
+  for (let i = 1; i < segments.length; i += 1) {
+    const prev = segments[i - 1]!;
+    const span = segments[i]!.startSec - prev.startSec;
+    const whole = Math.round((span * prev.bpm) / 60);
+    if (whole >= 1) prev.bpm = clampBpm((whole * 60) / span);
+  }
   return { segments, countsPerPhrase, countOffset: 0, pickupCounts: 0 };
 }
 
