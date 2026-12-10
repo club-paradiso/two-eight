@@ -44,7 +44,7 @@ have on port 3000, set `E2E_PORT=3000`.
 4. **YouTube end to end** with network access: link import, IFrame playback, loop and speed.
 5. **Supabase against a real project**: apply `supabase/` migrations, run the RLS tests, sign in with the
    emailed code, sync two browsers. See `SUPABASE_SETUP.md`.
-6. Bundle size: every route ships about 320 KB of shared JavaScript (see `TEST_REPORT.md`).
+6. Bundle size: every route ships about 320 KB of JavaScript, mostly React and Next.js runtime (see `TEST_REPORT.md`). `/settings` is the slowest page on a throttled CPU.
 7. Not implemented: "Performance" and "Quick" practice modes; motion breakdown and key poses in the UI.
 
 ## Things that bite

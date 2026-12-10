@@ -69,8 +69,10 @@ Beat analysis runs in a worker; CPU throttling may not fully apply to workers, s
 is likely optimistic. Pose analysis speed is reported by the pose work (see `IMPLEMENTATION_STATUS.md`);
 it was not re-measured on a production build.
 
-Observations: every route ships about the same ~320 KB of JavaScript (the shared shell); there is room to
-split it. `/settings` is the slowest page under throttling.
+Observations: every route ships about the same ~320 KB of JavaScript. On `/library` the largest pieces are
+React DOM (~73 KB compressed), the Next.js runtime (~47 KB) and the shared UI chunk with Radix, icons and
+`idb` (~89 KB). supabase-js (~65 KB) is a separate chunk that is not loaded unless cloud sync connects.
+`/settings` is the slowest page under throttling.
 
 ## Not tested
 
