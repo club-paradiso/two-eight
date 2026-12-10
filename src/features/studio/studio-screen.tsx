@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowLeft, Keyboard, Maximize, Minimize, Plus } from 'lucide-react';
+import clsx from 'clsx';
+import { ArrowLeft, Columns2, Keyboard, Maximize, Minimize, Plus, Video } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Tabs } from 'radix-ui';
@@ -20,6 +21,10 @@ import { formatDuration, formatTimecode } from '@/lib/format';
 import { DEFAULT_VIEW, type PracticeMode, type Project, type Section, type SourceRecord, type ViewState } from '@/lib/types';
 import { errorMessage } from '@/lib/util';
 import { useSettings } from '@/stores/settings';
+import { CameraCompanion } from './camera/camera-companion';
+import { CompareCompanion, type CompareMode } from './camera/compare-companion';
+import { InterruptedTakes } from './camera/interrupted-takes';
+import { resolveLayout, takesFor, type CompanionLayoutPreference } from './camera/logic';
 import { CountStrip } from './count-strip';
 import { CountsPanel } from './panels/counts-panel';
 import { PracticePanel } from './panels/practice-panel';
@@ -140,6 +145,7 @@ function Studio({
   const caps = useCapabilities();
   const wide = useMediaQuery('(min-width: 1024px)');
   const finePointer = useMediaQuery('(pointer: fine) and (min-width: 768px)');
+  const landscape = useMediaQuery('(orientation: landscape)');
   const profile = caps ? resolveProfile(settings.profile, caps) : 'balanced';
 
   const [mountEl, setMountEl] = useState<HTMLDivElement | null>(null);
@@ -243,6 +249,23 @@ function Studio({
   useEffect(() => () => window.clearTimeout(saveTimer.current), []);
   const canTransform = snap?.capabilities.visualTransform ?? record.kind !== 'youtube';
 
+  /* ---------------- camera + compare companion ---------------- */
+  const [companion, setCompanion] = useState<'camera' | 'compare' | null>(null);
+  const [companionEl, setCompanionEl] = useState<HTMLDivElement | null>(null);
+  const [layoutPref, setLayoutPref] = useState<CompanionLayoutPreference>('auto');
+  const [compareMode, setCompareMode] = useState<CompareMode>('side');
+  const [ghostOpacity, setGhostOpacity] = useState(0.5);
+  const [compareTakeId, setCompareTakeId] = useState<string | null>(null);
+  const takes = useMemo(() => takesFor(sources, record.id), [sources, record.id]);
+  const canCamera = Boolean(caps?.mediaDevices) && record.kind !== 'recording';
+  const canCompare = takes.length > 0 && record.kind !== 'recording';
+  const companionLayout =
+    companion === 'compare' && compareMode === 'ghost' ? 'ghost' : companion ? resolveLayout(layoutPref, { wide, landscape }) : null;
+  const openCompare = useCallback((takeId: string | null) => {
+    setCompareTakeId(takeId);
+    setCompanion('compare');
+  }, []);
+
   /* ---------------- sections, marks, plan ---------------- */
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(sectionParam);
   const [tab, setTab] = useState<StudioTab>('sections');
@@ -282,7 +305,7 @@ function Studio({
   }, [controller, sectionParam, sections, player.phase]);
 
   /* ---------------- session ---------------- */
-  const mode: PracticeMode = plan.run ? plan.run.plan.kind : view.mirror && canTransform ? 'mirror' : 'watch';
+  const mode: PracticeMode = plan.run ? plan.run.plan.kind : companion === 'camera' ? 'camera' : view.mirror && canTransform ? 'mirror' : 'watch';
   const session = usePracticeSession({ controller, projectId: project.id, sourceId: record.id, sections, mode });
   const activeSec = usePolled(() => session.getActiveSec(), 1000);
   const [finishOpen, setFinishOpen] = useState(false);
@@ -384,6 +407,26 @@ function Studio({
           <LinkButton href={`/import?project=${encodeURIComponent(project.id)}`} variant="ghost" size="md" aria-label={t.studio.addVideo} className="w-11 px-0">
             <Plus className="size-5" aria-hidden />
           </LinkButton>
+          {canCamera ? (
+            <IconButton
+              label={companion === 'camera' ? t.studio.camera.close : t.studio.camera.open}
+              active={companion === 'camera'}
+              onClick={() => setCompanion((c) => (c === 'camera' ? null : 'camera'))}
+              data-testid="camera-toggle"
+            >
+              <Video />
+            </IconButton>
+          ) : null}
+          {canCompare ? (
+            <IconButton
+              label={companion === 'compare' ? t.studio.compare.close : t.studio.compare.open}
+              active={companion === 'compare'}
+              onClick={() => (companion === 'compare' ? setCompanion(null) : openCompare(null))}
+              data-testid="compare-toggle"
+            >
+              <Columns2 />
+            </IconButton>
+          ) : null}
           {finePointer ? (
             <IconButton label={t.studio.shortcuts} onClick={() => setHelpOpen(true)}>
               <Keyboard />
@@ -411,6 +454,8 @@ function Studio({
           </div>
         ) : null}
 
+        <InterruptedTakes />
+
         {queryError ? (
           <div className="shrink-0 px-3 py-2">
             <Notice tone="danger" title={t.common.unknownError}>
@@ -422,11 +467,64 @@ function Studio({
         {/* One tree for every width: the stage must never remount, or the player would restart. */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
           <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
-            <Stage
-              phase={player.phase}
-              onMount={setMountEl}
-              className="aspect-video max-h-[45dvh] w-full shrink-0 landscape-short:max-h-[70dvh] lg:aspect-auto lg:max-h-none lg:min-h-0 lg:flex-1 lg:shrink"
-            />
+            {/* The stage keeps its place in the tree whatever the companion layout (no remount). */}
+            <div
+              className={clsx(
+                'relative flex shrink-0 lg:min-h-0 lg:flex-1',
+                companionLayout === 'side' ? 'flex-row max-h-[45dvh] landscape-short:max-h-[70dvh] lg:max-h-none' : 'flex-col',
+              )}
+              data-testid="stage-area"
+              data-layout={companionLayout ?? 'none'}
+            >
+              <Stage
+                phase={player.phase}
+                onMount={setMountEl}
+                className={clsx(
+                  companionLayout === 'side'
+                    ? 'aspect-video min-w-0 flex-1 lg:aspect-auto'
+                    : companionLayout === 'stacked'
+                      ? 'aspect-video max-h-[30dvh] w-full shrink-0 landscape-short:max-h-[45dvh] lg:aspect-auto lg:max-h-none lg:min-h-0 lg:flex-1 lg:shrink'
+                      : 'aspect-video max-h-[45dvh] w-full shrink-0 landscape-short:max-h-[70dvh] lg:aspect-auto lg:max-h-none lg:min-h-0 lg:flex-1 lg:shrink',
+                )}
+              />
+              {companionLayout ? (
+                <div
+                  ref={setCompanionEl}
+                  data-testid="companion"
+                  className={clsx(
+                    'overflow-hidden bg-stage',
+                    companionLayout === 'side' && 'aspect-video min-w-0 flex-1 border-l border-line lg:aspect-auto',
+                    companionLayout === 'stacked' &&
+                      'aspect-video max-h-[30dvh] w-full shrink-0 border-t border-line landscape-short:max-h-[45dvh] lg:aspect-auto lg:max-h-none lg:min-h-0 lg:flex-1 lg:shrink',
+                    companionLayout === 'pip' && 'absolute bottom-2 right-2 z-10 aspect-video w-[34%] max-w-80 rounded-md border border-line-strong',
+                    companionLayout === 'ghost' && 'pointer-events-none absolute inset-0 z-[1] bg-transparent',
+                  )}
+                />
+              ) : null}
+            </div>
+            {companion === 'camera' ? (
+              <CameraCompanion
+                slot={companionEl}
+                layout={layoutPref}
+                onLayoutChange={setLayoutPref}
+                onClose={() => setCompanion(null)}
+                onCompare={openCompare}
+              />
+            ) : null}
+            {companion === 'compare' && canCompare ? (
+              <CompareCompanion
+                slot={companionEl}
+                takeId={compareTakeId}
+                onTakeChange={setCompareTakeId}
+                mode={compareMode}
+                onModeChange={setCompareMode}
+                opacity={ghostOpacity}
+                onOpacityChange={setGhostOpacity}
+                layout={layoutPref}
+                onLayoutChange={setLayoutPref}
+                onClose={() => setCompanion(null)}
+              />
+            ) : null}
             <div className="sticky top-0 z-10 shrink-0 border-y border-line bg-canvas lg:static lg:border-b-0">
               <CountStrip compact={!wide} />
               <Transport compact={!wide} />
