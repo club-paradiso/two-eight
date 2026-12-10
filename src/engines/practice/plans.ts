@@ -18,7 +18,7 @@ export interface PlanStep {
   repeat: number;
 }
 
-export type PlanKind = 'progressive' | 'chain' | 'breakdown';
+export type PlanKind = 'progressive' | 'chain' | 'breakdown' | 'performance';
 
 export interface PracticePlan {
   kind: PlanKind;
@@ -70,6 +70,31 @@ export function buildProgressivePlan(
       repeat: stage.repeat,
     }));
   return { kind: 'progressive', steps };
+}
+
+/**
+ * A run-through: the range once, at full speed (or the nearest speed the source plays), no looping.
+ * It answers "can I dance it all the way through?" rather than drilling a part.
+ */
+export function buildPerformancePlan(
+  range: { startSec: number; endSec: number; sectionIds?: string[]; names?: string[] },
+  rate = 1,
+): PracticePlan {
+  if (!(range.endSec > range.startSec)) return { kind: 'performance', steps: [] };
+  return {
+    kind: 'performance',
+    steps: [
+      {
+        id: 'run',
+        sectionIds: range.sectionIds ?? [],
+        label: range.names && range.names.length > 0 ? { kind: 'sections', names: range.names } : { kind: 'range' },
+        startSec: range.startSec,
+        endSec: range.endSec,
+        rate,
+        repeat: 1,
+      },
+    ],
+  };
 }
 
 export interface ChainOptions {

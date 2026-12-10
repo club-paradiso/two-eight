@@ -57,7 +57,7 @@ Internet or a real phone or tablet; see `COMPATIBILITY_MATRIX.md`.
 
 | Feature | State |
 | --- | --- |
-| "Performance" practice mode (full run-through without aids) | Not implemented (type exists, no UI) |
+| "Full run" (performance) practice mode: the whole video or the chosen part once at full speed, no looping; recorded as a performance session | Verified (E2E `practice.spec.ts`) |
 | "Quick" practice mode | Not implemented |
 | Automatic motion breakdown / key poses in the UI | Not implemented in the UI (engine `src/engines/motion` exists with tests) |
 | Native apps | Not planned; the PWA is the product |

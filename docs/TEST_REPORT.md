@@ -12,7 +12,7 @@ Environment for every run below: Linux container, 4 vCPU (Intel Xeon 2.1 GHz), h
 | Lint | `pnpm lint` | passes |
 | Unit tests | `pnpm test` | 1075 passed in 59 files (node env, fake IndexedDB) |
 | Production build | `pnpm build` | passes; 13 routes, the app routes prerendered as static pages; `/dev/*` routes return 404 in production |
-| E2E | `pnpm e2e` | `journey.spec.ts` (desktop + phone), `camera.spec.ts`, `voice.spec.ts` pass |
+| E2E | `pnpm e2e` | `journey.spec.ts` (desktop + phone), `camera.spec.ts`, `voice.spec.ts`, `practice.spec.ts` pass |
 
 ### What the E2E specs cover
 
@@ -25,6 +25,8 @@ Environment for every run below: Linux container, 4 vCPU (Intel Xeon 2.1 GHz), h
 - **camera**: Chromium's synthetic camera. Turn the camera on (explanation first unless access was already
   granted), record ~2.5 s while the reference plays, review the real take, save it as a practice video,
   open compare, check one transport drives both videos and pause stops both.
+- **practice**: "Full run" starts from 0:00 at 1.0× even when the video was elsewhere at 0.5×, shows one pass,
+  and ends paused with the plan marked done.
 - **voice**: a stand-in recogniser replaces the Web Speech API (headless Chromium has no working speech
   service). Consent dialog, cancel keeps it off, allow starts listening in the app language, "slower" sets
   0.9×, a long sentence is ignored, "loop" without A-B is refused with a message, play/stop drive the video,

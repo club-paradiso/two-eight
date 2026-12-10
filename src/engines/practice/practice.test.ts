@@ -15,6 +15,7 @@ import {
   PLAN_START,
   buildBreakdownPlan,
   buildChainPlan,
+  buildPerformancePlan,
   buildProgressivePlan,
   fitLadderToSource,
   planGoTo,
@@ -145,6 +146,26 @@ describe('breakdown plan', () => {
 
   it('is empty for an empty range', () => {
     expect(buildBreakdownPlan(grid, { startSec: 5, endSec: 5 }, 8, { rate: 1, repeat: 1 }).steps).toEqual([]);
+  });
+});
+
+describe('performance plan', () => {
+  it('is one pass of the whole range at the given speed, finished after that pass', () => {
+    const plan = buildPerformancePlan({ startSec: 0, endSec: 180 }, 1);
+    expect(plan).toEqual({
+      kind: 'performance',
+      steps: [{ id: 'run', sectionIds: [], label: { kind: 'range' }, startSec: 0, endSec: 180, rate: 1, repeat: 1 }],
+    });
+    expect(planTotals(plan)).toEqual({ passes: 1, seconds: 180 });
+    expect(planOnPass(plan, PLAN_START).progress.finished).toBe(true);
+  });
+
+  it('names the section it covers and refuses an empty range', () => {
+    expect(buildPerformancePlan({ startSec: 4, endSec: 20, sectionIds: ['s1'], names: ['Chorus'] }).steps[0]?.label).toEqual({
+      kind: 'sections',
+      names: ['Chorus'],
+    });
+    expect(buildPerformancePlan({ startSec: 5, endSec: 5 }).steps).toEqual([]);
   });
 });
 

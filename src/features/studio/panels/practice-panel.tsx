@@ -5,13 +5,13 @@ import { ChevronLeft, ChevronRight, Square } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Notice, ProgressBar, Segmented, Select, SwitchRow } from '@/components/ui/controls';
-import { buildBreakdownPlan, buildChainPlan, buildProgressivePlan, DEFAULT_SPEED_LADDER, fitLadderToSource, planTotals, type PlanStep, type PracticePlan } from '@/engines/practice/plans';
+import { buildBreakdownPlan, buildChainPlan, buildPerformancePlan, buildProgressivePlan, DEFAULT_SPEED_LADDER, fitLadderToSource, planTotals, type PlanStep, type PracticePlan } from '@/engines/practice/plans';
 import { nearestRate } from '@/engines/video-source/types';
 import { fmt, useLang, useT } from '@/i18n';
 import { formatDuration, formatRate, formatTimecode } from '@/lib/format';
 import { useStudio } from '../studio-context';
 
-type Mode = 'free' | 'progressive' | 'chain' | 'breakdown';
+type Mode = 'free' | 'progressive' | 'chain' | 'breakdown' | 'performance';
 
 const RATE_OPTIONS = [0.5, 0.6, 0.75, 0.9, 1];
 
@@ -28,7 +28,7 @@ export function PracticePanel() {
         label={t.studio.practice.title}
         className="w-full"
         value={mode}
-        options={(['free', 'progressive', 'chain', 'breakdown'] as const).map((value) => ({ value, label: t.studio.practice.modes[value] }))}
+        options={(['free', 'progressive', 'chain', 'breakdown', 'performance'] as const).map((value) => ({ value, label: t.studio.practice.modes[value] }))}
         onChange={setMode}
       />
       <p className="text-[13px] leading-5 text-ink-2">{t.studio.practice.modeHint[mode]}</p>
@@ -36,6 +36,7 @@ export function PracticePanel() {
       {mode === 'progressive' ? <ProgressiveMode /> : null}
       {mode === 'chain' ? <ChainMode /> : null}
       {mode === 'breakdown' ? <BreakdownMode /> : null}
+      {mode === 'performance' ? <PerformanceMode /> : null}
     </div>
   );
 }
@@ -89,7 +90,7 @@ function PlanPreview({ planValue }: { planValue: PracticePlan | null }) {
   return (
     <div className="space-y-3">
       <p className="tnum text-xs text-ink-3">
-        {fmt(t.studio.practice.steps, { n: planValue.steps.length })} · {fmt(t.studio.practice.total, { time: formatDuration(totals.seconds, lang) })}
+        {planValue.steps.length === 1 ? t.studio.practice.stepsOne : fmt(t.studio.practice.steps, { n: planValue.steps.length })} · {fmt(t.studio.practice.total, { time: formatDuration(totals.seconds, lang) })}
       </p>
       <Button variant="primary" size="lg" block onClick={() => plan.start(planValue)} data-testid="plan-start">
         {t.studio.practice.start}
@@ -141,6 +142,38 @@ function FreeMode() {
       >
         {t.studio.practice.start}
       </Button>
+    </div>
+  );
+}
+
+function PerformanceMode() {
+  const { snap } = useStudio();
+  const t = useT();
+  const { range, text } = useRange();
+  const [onlyPart, setOnlyPart] = useState(false);
+  const duration = snap?.durationSec ?? 0;
+  const capabilities = snap?.capabilities;
+  const planValue = useMemo(() => {
+    if (!capabilities) return null;
+    const target = onlyPart && range ? range : duration > 0 ? { startSec: 0, endSec: duration } : null;
+    return target ? buildPerformancePlan(target, nearestRate(1, capabilities)) : null;
+  }, [onlyPart, range, duration, capabilities]);
+
+  return (
+    <div className="space-y-3">
+      {range ? (
+        <SwitchRow
+          label={t.studio.practice.performanceOnlyPart}
+          description={fmt(t.studio.practice.performanceOnlyPartHint, { part: text ?? '' })}
+          checked={onlyPart}
+          onChange={setOnlyPart}
+        />
+      ) : null}
+      {duration > 0 || (onlyPart && range) ? (
+        <PlanPreview planValue={planValue} />
+      ) : (
+        <Notice tone="info">{t.studio.practice.performanceNoLength}</Notice>
+      )}
     </div>
   );
 }
