@@ -227,6 +227,34 @@ function Studio({
     if (!settings.metronome) metronome.flush();
   }, [settings.metronome, metronome]);
 
+  // Browsers only start audio after a user gesture. When clicks or a count-in are already on
+  // (settings survive a reload), unlock on the first tap or key press anywhere in the studio,
+  // not only when the metronome switch is touched.
+  const needsAudio = audioClicks && (settings.metronome || settings.countInBeats > 0);
+  useEffect(() => {
+    if (!needsAudio) return;
+    let done = false;
+    const onGesture = () => {
+      if (done) return;
+      void metronome.unlock().then((ok) => {
+        if (ok && !done) {
+          done = true;
+          remove();
+        }
+      });
+    };
+    const remove = () => {
+      window.removeEventListener('pointerdown', onGesture, true);
+      window.removeEventListener('keydown', onGesture, true);
+    };
+    window.addEventListener('pointerdown', onGesture, true);
+    window.addEventListener('keydown', onGesture, true);
+    return () => {
+      done = true;
+      remove();
+    };
+  }, [needsAudio, metronome]);
+
   /* ---------------- device integrations ---------------- */
   useWakeLock(settings.keepAwake && Boolean(snap?.wantsPlay));
   useMediaSession(controller, project.title, project.artist);
