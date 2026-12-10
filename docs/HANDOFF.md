@@ -1,0 +1,60 @@
+# Handoff
+
+Read this, then `IMPLEMENTATION_STATUS.md`, then `TEST_REPORT.md`. Conventions are in `CLAUDE.md`.
+
+## Where things are
+
+- The whole product lives on branch `claude/wizardly-goldberg-cew9yg`. It is the repository's only branch,
+  so no pull request exists yet: a base branch (for example `main`) has to be created by the owner first.
+- Nothing is deployed. `docs/DEPLOY.md` describes a deployment; doing it needs the owner's approval
+  (hosting account, domain, and optionally a YouTube API key and a Supabase project).
+- Generated, git-ignored files: `public/sw.js` (built by `pnpm build`), `public/mediapipe/*` and
+  `public/models/*` (fetched by `pnpm assets`, SHA-256 pinned), `e2e/.media/*` (built by `pnpm test:media`).
+
+## How to check that it still works
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm assets
+```
+
+```bash
+pnpm typecheck && pnpm lint && pnpm test
+```
+
+```bash
+pnpm test:media && pnpm e2e
+```
+
+`pnpm e2e` builds and serves a production build on port 3200. To run it against a dev server you already
+have on port 3000, set `E2E_PORT=3000`.
+
+## Open work, in priority order
+
+1. **Pose comparison panel** in the compare view (`PoseComparisonSlot` in
+   `src/features/studio/camera/compare-companion.tsx`): see the status file for its current state.
+2. **Real-device pass** with `MANUAL_DEVICE_CHECKLIST.md` on iPhone (Safari), iPad, a Mac and an Android
+   phone. Safari is the biggest unknown: MediaRecorder formats, OPFS, Web Speech, wake lock and fullscreen
+   all differ there. Update `COMPATIBILITY_MATRIX.md` with what was actually seen.
+3. **Cloud video playback**: when a source exists only in the cloud, the studio should play it through
+   `backend.media.signedUrl()`. Today it shows the relink state.
+4. **YouTube end to end** with network access: link import, IFrame playback, loop and speed.
+5. **Supabase against a real project**: apply `supabase/` migrations, run the RLS tests, sign in with the
+   emailed code, sync two browsers. See `SUPABASE_SETUP.md`.
+6. Bundle size: every route ships about 320 KB of shared JavaScript (see `TEST_REPORT.md`).
+7. Not implemented: "Performance" and "Quick" practice modes; motion breakdown and key poses in the UI.
+
+## Things that bite
+
+- Next.js 16 with Turbopack: a production build refuses a `node_modules` that is a symlink outside the
+  project. Use a real install (`pnpm install --offline` is fast from the store).
+- `listByIndex` only exists for stores that have that index (types enforce it). Beat grids are keyed by
+  source id: use `getRecord('beatGrids', sourceId)`.
+- The studio layout must stay a single tree: if the stage remounts, the player restarts.
+- Browsers start audio only after a gesture; the studio unlocks the metronome on the first tap or key.
+- `--use-fake-ui-for-media-stream` grants the camera at once, so the camera explanation is skipped in E2E;
+  the spec handles both paths.
+- Headless Chromium has no speech service: `e2e/voice.spec.ts` uses a stand-in recogniser.
