@@ -36,7 +36,9 @@ export type ProbeWarning =
   | 'large-file'
   /** MediaRecorder-style file with no duration in the header. */
   | 'no-duration'
-  | 'no-audio';
+  | 'no-audio'
+  /** The picture at the end of the file could not be decoded: probably cut off (incomplete download/copy). */
+  | 'truncated';
 
 export const MAX_IMPORT_BYTES = 8 * 1024 * 1024 * 1024; // 8 GB hard stop
 
@@ -84,6 +86,8 @@ export function captureThumbnail(video: HTMLVideoElement, maxEdge = 320, quality
 export interface ProbeOptions {
   timeoutMs?: number;
   thumbnail?: boolean;
+  /** Also check that an MP4/MOV container is not cut off (default true). */
+  checkEnd?: boolean;
   signal?: AbortSignal;
 }
 
@@ -172,15 +176,15 @@ export function probeVideoFile(file: Blob & { name?: string }, options: ProbeOpt
       if (file.size > 1024 * 1024 * 1024) warnings.push('large-file');
       if (durationSec === null) warnings.push('no-duration');
       if (hasAudio === false) warnings.push('no-audio');
-      finish({
-        ...base,
-        ok: true,
-        durationSec,
-        width,
-        height,
-        hasAudio,
-        warnings,
-        thumbnail: options.thumbnail === false ? undefined : captureThumbnail(video),
+      const thumbnail = options.thumbnail === false ? undefined : captureThumbnail(video);
+      const result: ProbeResult = { ...base, ok: true, durationSec, width, height, hasAudio, warnings, thumbnail };
+      if (options.checkEnd === false) {
+        finish(result);
+        return;
+      }
+      void checkContainerComplete(file).then((state) => {
+        if (state === 'truncated') warnings.push('truncated');
+        finish(result);
       });
     };
 
@@ -207,6 +211,37 @@ export function probeVideoFile(file: Blob & { name?: string }, options: ProbeOpt
     video.src = url;
     video.load();
   });
+}
+
+const ISO_BMFF_TOP_LEVEL = new Set(['ftyp', 'moov', 'mdat', 'free', 'skip', 'wide', 'uuid', 'moof', 'mfra', 'meta', 'pdin', 'styp', 'sidx', 'prft']);
+
+/**
+ * Walks the top-level boxes of an MP4/MOV file (reading 16 bytes per box) and reports
+ * whether one claims to extend past the end of the file. Browsers happily open such
+ * files and play until the data runs out, so this is the reliable way to spot an
+ * incomplete download or copy. Other containers report 'unknown'.
+ */
+export async function checkContainerComplete(blob: Blob): Promise<'complete' | 'truncated' | 'unknown'> {
+  const total = blob.size;
+  let offset = 0;
+  for (let i = 0; i < 256 && offset < total; i++) {
+    if (total - offset < 8) return i === 0 ? 'unknown' : 'truncated';
+    const header = new DataView(await blob.slice(offset, offset + 16).arrayBuffer());
+    const type = String.fromCharCode(header.getUint8(4), header.getUint8(5), header.getUint8(6), header.getUint8(7));
+    if (i === 0 && type !== 'ftyp' && !ISO_BMFF_TOP_LEVEL.has(type)) return 'unknown';
+    if (!/^[\x20-\x7e]{4}$/.test(type)) return i === 0 ? 'unknown' : 'truncated';
+    let size = header.getUint32(0);
+    if (size === 1) {
+      if (header.byteLength < 16) return 'truncated';
+      size = Number(header.getBigUint64(8));
+    } else if (size === 0) {
+      return 'complete'; // box runs to the end of the file by definition
+    }
+    if (size < 8) return 'unknown';
+    if (offset + size > total) return 'truncated';
+    offset += size;
+  }
+  return offset === total ? 'complete' : 'unknown';
 }
 
 /**

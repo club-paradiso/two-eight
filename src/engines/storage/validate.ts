@@ -139,7 +139,8 @@ function validateSection(v: Record<string, unknown>): Validation<Section> {
   if (!isStr(v.name, 200)) return fail('name');
   if (!isStr(v.kind) || !SECTION_KINDS.includes(v.kind as Section['kind'])) return fail('kind');
   if (!isSec(v.startSec) || !isSec(v.endSec) || v.endSec < v.startSec) return fail('range');
-  if (!isStr(v.color) || !(v.color in SECTION_COLORS)) return fail('color');
+  // Own keys only: `in` would also accept inherited names such as "constructor" or "toString".
+  if (!isStr(v.color) || !Object.prototype.hasOwnProperty.call(SECTION_COLORS, v.color)) return fail('color');
   if (!optional(v.defaultRate, (x): x is number => isNum(x) && x > 0 && x <= 4)) return fail('defaultRate');
   if (!optional(v.selfConfidence, is1to5)) return fail('selfConfidence');
   if (!optional(v.completed, (x): x is boolean => typeof x === 'boolean')) return fail('completed');

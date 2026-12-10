@@ -138,6 +138,20 @@ export interface PoseDetection {
   score: number;
 }
 
+/** Normalised box: x, y, w, h (origin top-left, 0..1 of the analysed frame). */
+export type PoseBox = [number, number, number, number];
+
+/** MediaPipe Pose Landmarker variants that are self-hosted under `/models/`. */
+export type PoseModel = 'lite' | 'full';
+
+/** Where inference runs: dedicated module Worker or the page's main thread, on the GPU (WebGL) or CPU (WASM) delegate. */
+export type PoseBackend = 'worker-gpu' | 'worker-cpu' | 'main-gpu' | 'main-cpu';
+
+/** `PoseSequence.model` value for a model variant, e.g. "pose_landmarker_lite". */
+export function poseModelName(model: PoseModel): string {
+  return `pose_landmarker_${model}`;
+}
+
 /** Major joints used for scoring. Face and finger points are too noisy to judge dancing with. */
 export const MAJOR_JOINTS: readonly number[] = [
   LM.LEFT_SHOULDER,

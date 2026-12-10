@@ -14,6 +14,7 @@ import {
 } from '@/lib/types';
 import { newId, now } from '@/lib/util';
 import { removeBlob } from './blob-store';
+import { flushCloudMediaRemovals, queueCloudCopyOfDeletedSource } from './cloud-media';
 import {
   deleteAnalysesForSource,
   getRecord,
@@ -93,10 +94,26 @@ export function setSourceView(id: string, view: Partial<ViewState>): Promise<Sou
   });
 }
 
-/** Removes a source, everything annotated on it, and its media bytes. */
+/**
+ * Stores the complete view of a source in one transaction (no read first), so a save started while
+ * the page is being hidden or closed has the best chance to finish.
+ */
+export function saveSourceView(id: string, view: ViewState): Promise<SourceRecord | undefined> {
+  return patchRecord('sources', id, { view: { ...DEFAULT_VIEW, ...view } });
+}
+
+/**
+ * Removes a source, everything annotated on it, and its media bytes — on this device and,
+ * when it has a cloud copy that no other live source uses, in the cloud (queued, so it also
+ * happens when the deletion is made offline or signed out; see cloud-media.ts).
+ */
 export async function deleteSource(sourceId: string): Promise<void> {
   const source = await getRecord('sources', sourceId);
   if (!source) return;
+  // After `duplicateProject` several sources point at the same bytes: decide before anything is
+  // tombstoned whether another live source still needs them.
+  const blobShared = await isBlobShared(source);
+  const cloudQueued = await queueCloudCopyOfDeletedSource(source);
   const [sections, bookmarks, keyframes] = await Promise.all([
     listByIndex('sections', 'sourceId', sourceId),
     listByIndex('bookmarks', 'sourceId', sourceId),
@@ -107,7 +124,7 @@ export async function deleteSource(sourceId: string): Promise<void> {
   await softDelete('keyframes', keyframes.map((k) => k.id));
   await softDelete('beatGrids', [sourceId]);
   await deleteAnalysesForSource(sourceId);
-  await removeBlob(source.storage, source.blobKey);
+  if (!blobShared) await removeBlob(source.storage, source.blobKey);
   if (source.storage === 'handle') await hardDelete('meta', [handleMetaKey(sourceId)]);
   await softDelete('sources', [sourceId]);
 
@@ -116,6 +133,8 @@ export async function deleteSource(sourceId: string): Promise<void> {
     const remaining = (await listByIndex('sources', 'projectId', project.id)).filter((s) => s.kind !== 'recording');
     await patchRecord('projects', project.id, { primarySourceId: remaining[0]?.id });
   }
+  // Not awaited: the network must not hold up a local deletion. Failures stay queued.
+  if (cloudQueued) void flushCloudMediaRemovals();
 }
 
 export async function deleteProject(projectId: string): Promise<void> {
@@ -234,7 +253,7 @@ export interface NewSectionInput {
 export async function addSection(input: NewSectionInput, existing: readonly Section[] = []): Promise<Section> {
   const stamp = now();
   const start = Math.max(0, Math.min(input.startSec, input.endSec));
-  const end = Math.max(input.startSec, input.endSec);
+  const end = Math.max(start, input.startSec, input.endSec);
   const section: Section = {
     id: newId(),
     projectId: input.projectId,

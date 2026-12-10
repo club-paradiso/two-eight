@@ -12,7 +12,7 @@
     "assets": "node scripts/fetch-assets.mjs",
     "predev": "node scripts/fetch-assets.mjs --soft",
     "dev": "next dev",
-    "prebuild": "node scripts/fetch-assets.mjs --soft",
+    "prebuild": "node scripts/fetch-assets.mjs --soft && node scripts/build-sw.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

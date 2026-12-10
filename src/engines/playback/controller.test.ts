@@ -120,6 +120,47 @@ describe('PlaybackController', () => {
     expect(controller.getTime()).toBeCloseTo(10);
   });
 
+  it('lets a pass listener move the loop on to the next plan step', async () => {
+    const { scheduler, controller } = setup();
+    controller.setLoop(2, 4);
+    controller.seek(2);
+    let moved = false;
+    controller.on('pass', () => {
+      if (moved) return;
+      moved = true;
+      controller.setLoop(10, 11);
+      controller.setRate(0.5);
+    });
+    await controller.play();
+    await scheduler.advance(2100); // first pass of 2–4 completes
+    expect(moved).toBe(true);
+    const snap = controller.getSnapshot();
+    expect(snap.loop.region).toEqual({ startSec: 10, endSec: 11 });
+    expect(snap.passesDone).toBe(0);
+    expect(snap.rate).toBe(0.5);
+    // The next pass starts at the new A, not back at the old one.
+    const t = controller.getTime();
+    expect(t).toBeGreaterThanOrEqual(10);
+    expect(t).toBeLessThan(11);
+    await scheduler.advance(2100); // one pass of 1 s at 0.5x
+    expect(controller.getSnapshot().passesDone).toBe(1);
+  });
+
+  it('stays stopped when a pass listener pauses (plan finished)', async () => {
+    const { scheduler, controller } = setup();
+    controller.setLoop(2, 4);
+    controller.seek(2);
+    controller.on('pass', () => controller.pause());
+    await controller.play();
+    await scheduler.advance(3000);
+    const snap = controller.getSnapshot();
+    expect(snap.passesDone).toBe(1);
+    expect(snap.wantsPlay).toBe(false);
+    expect(snap.status).toBe('paused');
+    await scheduler.advance(3000);
+    expect(controller.getSnapshot().passesDone).toBe(1);
+  });
+
   it('lets the user seek past B without being pulled back', async () => {
     const { scheduler, controller } = setup();
     controller.setLoop(2, 4);

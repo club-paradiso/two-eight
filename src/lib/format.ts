@@ -7,9 +7,10 @@ import type { Language } from './types';
 export function formatTimecode(seconds: number, opts: { fraction?: 0 | 1 | 2 | 3 } = {}): string {
   const fraction = opts.fraction ?? 2;
   if (!Number.isFinite(seconds)) return '--:--';
-  const negative = seconds < 0;
   const scale = 10 ** fraction;
   const total = Math.round(Math.abs(seconds) * scale);
+  // Only signed when something non-zero is shown: -0.001 s is "0:00.00", not "-0:00.00".
+  const negative = seconds < 0 && total > 0;
   const whole = Math.floor(total / scale);
   const frac = total % scale;
   const h = Math.floor(whole / 3600);
@@ -82,7 +83,7 @@ export function formatRelative(timestamp: number, language: Language, nowMs: num
   const diffSec = Math.round((timestamp - nowMs) / 1000);
   const abs = Math.abs(diffSec);
   const rtf = new Intl.RelativeTimeFormat(locale(language), { numeric: 'auto' });
-  if (abs < 60) return rtf.format(0, 'minute');
+  if (abs < 60) return language === 'ko' ? '방금' : 'just now';
   if (abs < 3600) return rtf.format(Math.trunc(diffSec / 60), 'minute');
   if (abs < 86_400) return rtf.format(Math.trunc(diffSec / 3600), 'hour');
   if (abs < 86_400 * 30) return rtf.format(Math.trunc(diffSec / 86_400), 'day');

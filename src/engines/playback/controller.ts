@@ -278,9 +278,22 @@ export class PlaybackController {
     const done = this.snapshot.passesDone + 1;
     this.patch({ passesDone: done });
     this.events.emit('pass', { done, region });
+    if (this.destroyed) return;
+    // A 'pass' listener (a practice plan) may have stopped playback, turned the loop off,
+    // or moved it on to the next step. Each of those decides what happens next.
+    if (!this.snapshot.wantsPlay) {
+      this.wasInside = false;
+      return;
+    }
     const { loop } = this.snapshot;
+    if (!loop.enabled || !loop.region) {
+      this.wasInside = false;
+      return;
+    }
+    const next = loop.region;
+    const moved = next.startSec !== region.startSec || next.endSec !== region.endSec;
 
-    if (afterPass(loop.repeat, done) === 'finished') {
+    if (!moved && afterPass(loop.repeat, done) === 'finished') {
       this.source.pause();
       this.source.seek(region.endSec, { precise: true });
       this.wasInside = false;
@@ -294,16 +307,16 @@ export class PlaybackController {
       // Seamless: jump back without pausing so the audio gap is as short as the browser allows.
       // A source that ran into the end of the media has paused itself and must be restarted.
       const stopped = this.source.getStatus() !== 'playing' && this.source.getStatus() !== 'buffering';
-      this.source.seek(region.startSec, { precise: true });
+      this.source.seek(next.startSec, { precise: true });
       this.wasInside = true;
-      this.events.emit('jump', { timeSec: region.startSec, reason: 'wrap' });
+      this.events.emit('jump', { timeSec: next.startSec, reason: 'wrap' });
       if (stopped) void this.source.play();
       return;
     }
 
     this.source.pause();
-    this.source.seek(region.startSec, { precise: true });
-    this.events.emit('jump', { timeSec: region.startSec, reason: 'wrap' });
+    this.source.seek(next.startSec, { precise: true });
+    this.events.emit('jump', { timeSec: next.startSec, reason: 'wrap' });
     void this.runGap(loop.restSec, loop.countIn);
   }
 
