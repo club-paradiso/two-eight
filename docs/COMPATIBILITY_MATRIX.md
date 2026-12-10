@@ -16,7 +16,7 @@ column is a claim about APIs, not a test result. Use `docs/MANUAL_DEVICE_CHECKLI
 | Rates 0.25–2.0×, pitch preservation | Verified (rate) / pitch untested by ear | Expected | Expected | Expected | Expected | Expected | Expected |
 | Frame step (measured with rVFC) | Verified | Expected | Expected (rVFC 15.4+) | Expected | Expected | Expected | Fallback 1/30 s (no rVFC) |
 | Waveform + beat detection (worker) | Verified (120 BPM, beat 0.50 s) | Expected | Untested | Untested | Untested | Untested | Untested |
-| Metronome / count-in (Web Audio) | Not run (no unit tests for click scheduling yet; not listened to) | Expected | Expected | Expected (needs a tap; ring switch mutes) | Expected | Expected | Expected |
+| Metronome / count-in (Web Audio) | Click timing unit-tested on a fake audio clock; not listened to | Expected | Expected | Expected (needs a tap; ring switch mutes) | Expected | Expected | Expected |
 | Spoken count | Untested (headless voice) | Expected | Expected | Expected | Expected | Expected | Expected |
 | Mirror / zoom / rotate | Not run yet | Expected | Expected | Expected | Expected | Expected | Expected |
 | YouTube IFrame playback | Not run (no network to YouTube here) | Expected | Expected | Expected (inline) | Expected | Expected | Expected |
