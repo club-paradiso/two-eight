@@ -9,7 +9,7 @@ import { Toaster, toast } from '@/components/ui/toast';
 import { getDB } from '@/engines/storage/db';
 import { useOnline } from '@/hooks/use-env';
 import { getT, useT } from '@/i18n';
-import { useSettingsStore } from '@/stores/settings';
+import { applyDocumentSettings, useSettingsStore } from '@/stores/settings';
 import { Notice } from '../ui/controls';
 import { Wordmark } from './logo';
 
@@ -26,6 +26,18 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 /** Registers the service worker in production and offers a reload when a new version is waiting. */
+/** With theme "system", follow the OS switching between light and dark while the app is open. */
+function useSystemThemeFollow(): void {
+  const theme = useSettingsStore((state) => state.settings.theme);
+  useEffect(() => {
+    if (theme !== 'system' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => applyDocumentSettings(useSettingsStore.getState().settings);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, [theme]);
+}
+
 function useServiceWorker(): void {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
@@ -119,6 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     hydrate();
   }, [hydrate]);
   useServiceWorker();
+  useSystemThemeFollow();
 
   return (
     <>
