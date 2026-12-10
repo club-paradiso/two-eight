@@ -277,6 +277,7 @@ const en = {
   },
 
   view: {
+    saveFailed: 'The view settings for this video could not be saved; they apply until you leave.',
     title: 'View',
     mirror: 'Mirror',
     mirrorHint: 'Flip left and right, like a dance-studio mirror.',
@@ -804,6 +805,7 @@ const ko: typeof en = {
   },
 
   view: {
+    saveFailed: '이 영상의 화면 설정을 저장하지 못했어요. 이 화면을 떠나기 전까지만 적용돼요.',
     title: '화면',
     mirror: '거울 모드',
     mirrorHint: '연습실 거울처럼 좌우를 뒤집어요.',

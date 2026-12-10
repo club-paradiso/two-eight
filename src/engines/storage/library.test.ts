@@ -37,6 +37,7 @@ import {
   nextSectionColor,
   saveBeatGrid,
   saveSession,
+  saveSourceView,
   setSourceView,
   toggleInCollection,
   updateProject,
@@ -195,6 +196,16 @@ describe('sources', () => {
     const zoomed = await setSourceView(source.id, { zoom: 2, rotation: 90 });
     expect(zoomed?.view).toEqual({ ...DEFAULT_VIEW, mirror: true, zoom: 2, rotation: 90 });
     expect(await setSourceView('missing', { mirror: true })).toBeUndefined();
+  });
+
+  it('saveSourceView stores the whole view and ignores missing sources', async () => {
+    const project = await createProject({ title: 'A' });
+    const source = await addSource({ projectId: project.id, kind: 'local', role: 'reference', title: 'x' });
+    await setSourceView(source.id, { mirror: true, zoom: 2 });
+    const saved = await saveSourceView(source.id, { ...DEFAULT_VIEW, rotation: 270 });
+    expect(saved?.view).toEqual({ ...DEFAULT_VIEW, rotation: 270 });
+    expect((await getRecord('sources', source.id))?.view).toEqual({ ...DEFAULT_VIEW, rotation: 270 });
+    expect(await saveSourceView('missing', DEFAULT_VIEW)).toBeUndefined();
   });
 });
 

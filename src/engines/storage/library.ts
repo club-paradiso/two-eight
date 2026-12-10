@@ -95,6 +95,14 @@ export function setSourceView(id: string, view: Partial<ViewState>): Promise<Sou
 }
 
 /**
+ * Stores the complete view of a source in one transaction (no read first), so a save started while
+ * the page is being hidden or closed has the best chance to finish.
+ */
+export function saveSourceView(id: string, view: ViewState): Promise<SourceRecord | undefined> {
+  return patchRecord('sources', id, { view: { ...DEFAULT_VIEW, ...view } });
+}
+
+/**
  * Removes a source, everything annotated on it, and its media bytes — on this device and,
  * when it has a cloud copy that no other live source uses, in the cloud (queued, so it also
  * happens when the deletion is made offline or signed out; see cloud-media.ts).

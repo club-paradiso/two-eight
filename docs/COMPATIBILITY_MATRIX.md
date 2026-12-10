@@ -18,7 +18,7 @@ column is a claim about APIs, not a test result. Use `docs/MANUAL_DEVICE_CHECKLI
 | Waveform + beat detection (worker) | Verified (120 BPM, beat 0.50 s) | Expected | Untested | Untested | Untested | Untested | Untested |
 | Metronome / count-in (Web Audio) | Click timing unit-tested on a fake audio clock; not listened to | Expected | Expected | Expected (needs a tap; ring switch mutes) | Expected | Expected | Expected |
 | Spoken count | Untested (headless voice) | Expected | Expected | Expected | Expected | Expected | Expected |
-| Mirror / zoom / rotate | Not run yet | Expected | Expected | Expected | Expected | Expected | Expected |
+| Mirror / zoom / rotate / pan | Verified (scripted) | Expected | Expected | Expected | Expected | Expected | Expected |
 | YouTube IFrame playback | Not run (no network to YouTube here) | Expected | Expected | Expected (inline) | Expected | Expected | Expected |
 | Wake lock | Untested | Expected | Expected (16.4+) | Expected (16.4+) | Expected | Expected | Untested |
 | Media session keys | Untested | Expected | Expected | Expected | Expected | Expected | Expected |
@@ -26,5 +26,5 @@ column is a claim about APIs, not a test result. Use `docs/MANUAL_DEVICE_CHECKLI
 | Camera + MediaRecorder | Verified with fake device (MP4 avc1+opus) | Expected | Untested | Untested (MP4) | Untested | Untested | Untested (WebM) |
 | Pose (MediaPipe, worker CPU) | Verified (SwiftShader, no real GPU) | Expected | Untested | Untested | Untested | Untested | Untested |
 | Offline (service worker) | Verified (prod build) | Expected | Expected | Expected (installed PWA) | Expected | Expected | Expected |
-| Voice commands (Web Speech) | Untested | Expected (cloud recogniser) | Expected | Expected | Expected | Untested | N/A (no API) |
+| Voice commands (Web Speech) | Our side verified with a stand-in recogniser; real recognition untested | Expected (cloud recogniser) | Expected | Expected | Expected | Untested | N/A (no API) |
 | Layout 320 px → desktop | Verified at 390×844 and 1440×900 | — | — | — | — | — | — |

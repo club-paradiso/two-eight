@@ -13,10 +13,10 @@ import { resolveProfile } from '@/engines/capabilities';
 import { beatDurationAt, type GridLike } from '@/engines/counts/grid';
 import { Metronome, isMetronomeSupported, speakCount } from '@/engines/playback/metronome';
 import { getRecord, listByIndex } from '@/engines/storage/db';
-import { addBookmark, setSourceView } from '@/engines/storage/library';
+import { addBookmark, saveSourceView } from '@/engines/storage/library';
 import { useCapabilities, useMediaQuery } from '@/hooks/use-env';
 import { useLiveQuery } from '@/hooks/use-live-query';
-import { fmt, useLang, useT } from '@/i18n';
+import { fmt, getT, useLang, useT } from '@/i18n';
 import { formatDuration, formatTimecode } from '@/lib/format';
 import { DEFAULT_VIEW, type PracticeMode, type Project, type Section, type SourceRecord, type ViewState } from '@/lib/types';
 import { errorMessage } from '@/lib/util';
@@ -263,19 +263,38 @@ function Studio({
 
   /* ---------------- view ---------------- */
   const [view, setViewState] = useState<ViewState>(() => ({ ...DEFAULT_VIEW, ...record.view }));
+  // Saved shortly after the last change, and at the latest when the studio closes or the page is
+  // hidden: a change made just before leaving must not be dropped.
+  const viewRef = useRef(view);
+  useEffect(() => {
+    viewRef.current = view;
+  });
+  const viewDirty = useRef(false);
   const saveTimer = useRef<number | undefined>(undefined);
+  const flushView = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    if (!viewDirty.current) return;
+    viewDirty.current = false;
+    saveSourceView(record.id, viewRef.current).catch((error: unknown) =>
+      toast.error(`${getT().studio.view.saveFailed} ${errorMessage(error)}`),
+    );
+  }, [record.id]);
   const setView = useCallback(
     (patch: Partial<ViewState>) => {
-      setViewState((prev) => {
-        const next = { ...prev, ...patch };
-        window.clearTimeout(saveTimer.current);
-        saveTimer.current = window.setTimeout(() => void setSourceView(record.id, next).catch(() => undefined), 600);
-        return next;
-      });
+      setViewState((prev) => ({ ...prev, ...patch }));
+      viewDirty.current = true;
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = window.setTimeout(flushView, 600);
     },
-    [record.id],
+    [flushView],
   );
-  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+  useEffect(() => {
+    window.addEventListener('pagehide', flushView);
+    return () => {
+      window.removeEventListener('pagehide', flushView);
+      flushView();
+    };
+  }, [flushView]);
   const canTransform = snap?.capabilities.visualTransform ?? record.kind !== 'youtube';
 
   /* ---------------- camera + compare companion ---------------- */

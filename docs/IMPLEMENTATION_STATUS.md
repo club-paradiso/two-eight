@@ -19,7 +19,7 @@ Internet or a real phone or tablet; see `COMPATIBILITY_MATRIX.md`.
 | Library (projects, sources, search/sort, favourite, duplicate, delete) | Verified (Chromium) | Unit tests on library operations; E2E checks the project is listed. |
 | Player: play/pause, seek, ±5 s, frame step, 0.25–2.0×, pitch preserved | Verified (Chromium) | Frame step length is measured from playback; before that it says so (1/30 s). |
 | A-B loop, repeat count, rest between passes, count-in | Verified | Controller has 23 unit tests; E2E checks wrap and pass count. |
-| Mirror, zoom, pan (drag), rotate, fit, keep screen awake | Verified (Chromium) | Disabled with an explanation for YouTube (no frame access). |
+| Mirror, zoom, pan (drag), rotate, fit, keep screen awake | Verified (Chromium) | Scripted check of each transform, drag does not toggle play, view kept per video after leaving the studio. A change made less than 0.6 s before reloading or closing the tab can be lost. Disabled with an explanation for YouTube (no frame access). |
 | Fullscreen, media keys (Media Session) | Implemented | Not driven in a test; media keys not tested with hardware keys. |
 | Keyboard shortcuts | Verified (Chromium) | Help dialog lists them; only shown with a fine pointer. |
 | Timeline: waveform, beat grid, sections, marks, zoom, follow playhead | Verified (Chromium) | |
