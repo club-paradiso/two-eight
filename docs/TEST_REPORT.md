@@ -10,9 +10,9 @@ Environment for every run below: Linux container, 4 vCPU (Intel Xeon 2.1 GHz), h
 | --- | --- | --- |
 | Types | `pnpm typecheck` | passes (strict, noUncheckedIndexedAccess) |
 | Lint | `pnpm lint` | passes |
-| Unit tests | `pnpm test` | 1075 passed in 59 files (node env, fake IndexedDB) |
+| Unit tests | `pnpm test` | 1103 passed in 60 files (node env, fake IndexedDB) |
 | Production build | `pnpm build` | passes; 13 routes, the app routes prerendered as static pages; `/dev/*` routes return 404 in production |
-| E2E | `pnpm e2e` | `journey.spec.ts` (desktop + phone), `camera.spec.ts`, `voice.spec.ts`, `practice.spec.ts` pass |
+| E2E | `pnpm e2e` | 9 of 9 passed on a production build (desktop + Pixel 7 profile) |
 
 ### What the E2E specs cover
 
