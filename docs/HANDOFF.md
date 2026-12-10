@@ -4,8 +4,8 @@ Read this, then `IMPLEMENTATION_STATUS.md`, then `TEST_REPORT.md`. Conventions a
 
 ## Where things are
 
-- The whole product lives on branch `claude/wizardly-goldberg-cew9yg`. It is the repository's only branch,
-  so no pull request exists yet: a base branch (for example `main`) has to be created by the owner first.
+- The work lives on branch `claude/wizardly-goldberg-cew9yg`, in draft pull request #1 into `main`.
+  `main` was created at the first (foundation) commit so the pull request shows the rest of the work.
 - Nothing is deployed. `docs/DEPLOY.md` describes a deployment; doing it needs the owner's approval
   (hosting account, domain, and optionally a YouTube API key and a Supabase project).
 - Generated, git-ignored files: `public/sw.js` (built by `pnpm build`), `public/mediapipe/*` and
