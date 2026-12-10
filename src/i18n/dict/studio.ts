@@ -363,6 +363,38 @@ const en = {
     performance: 'Full run',
   } satisfies Record<PracticeMode, string>,
 
+  voice: {
+    start: 'Voice commands',
+    stop: 'Stop voice commands',
+    consentTitle: 'Turn on voice commands?',
+    consentBody:
+      'While it listens, your browser’s speech recognition may send what the microphone hears to the browser maker’s servers. Two-Eight keeps none of it. You can withdraw this any time in Settings, Privacy. Commands: {phrases}.',
+    consentAllow: 'Allow and listen',
+    listening: 'Listening for voice commands',
+    heard: '“{heard}”: {result}',
+    done: {
+      play: 'playing',
+      pause: 'paused',
+      again: 'from the start of the part',
+      slower: 'speed {rate}',
+      faster: 'speed {rate}',
+      'normal-speed': 'speed {rate}',
+      'loop-on': 'loop on',
+      'loop-off': 'loop off',
+      back: 'back 5 s',
+      mirror: 'mirror switched',
+    },
+    noLoop: 'There is no loop to turn on yet. Set A and B first.',
+    noMirror: 'Mirroring isn’t available for this video.',
+    error: {
+      'not-allowed': 'Microphone access is blocked. Allow it in your browser’s site settings, then try again.',
+      'no-microphone': 'No microphone was found.',
+      network: 'Voice commands need a network connection in this browser. Everything else keeps working offline.',
+      unsupported: 'This browser has no speech recognition, so voice commands aren’t available.',
+      other: 'Voice commands stopped. Try again.',
+    },
+  },
+
   camera: {
     open: 'Camera',
     close: 'Close camera',
@@ -846,6 +878,38 @@ const ko: typeof en = {
     camera: '카메라 보며 연습',
     record: '녹화',
     performance: '처음부터 끝까지',
+  },
+
+  voice: {
+    start: '음성 명령',
+    stop: '음성 명령 끄기',
+    consentTitle: '음성 명령을 켤까요?',
+    consentBody:
+      '듣고 있는 동안 브라우저의 음성 인식이 마이크 소리를 브라우저 회사 서버로 보낼 수 있어요. Two-Eight은 그 내용을 저장하지 않아요. 허용은 언제든 설정의 개인정보에서 취소할 수 있어요. 쓸 수 있는 말: {phrases}.',
+    consentAllow: '허용하고 듣기',
+    listening: '음성 명령을 듣고 있어요',
+    heard: '“{heard}”: {result}',
+    done: {
+      play: '재생',
+      pause: '멈춤',
+      again: '구간 처음부터',
+      slower: '속도 {rate}',
+      faster: '속도 {rate}',
+      'normal-speed': '속도 {rate}',
+      'loop-on': '반복 켬',
+      'loop-off': '반복 끔',
+      back: '5초 뒤로',
+      mirror: '좌우 반전 바꿈',
+    },
+    noLoop: '아직 켤 반복 구간이 없어요. A와 B를 먼저 정해 주세요.',
+    noMirror: '이 영상은 좌우 반전을 할 수 없어요.',
+    error: {
+      'not-allowed': '마이크 사용이 막혀 있어요. 브라우저의 사이트 설정에서 허용한 뒤 다시 시도해 주세요.',
+      'no-microphone': '마이크를 찾지 못했어요.',
+      network: '이 브라우저에서는 음성 명령에 인터넷 연결이 필요해요. 다른 기능은 오프라인에서도 그대로 돼요.',
+      unsupported: '이 브라우저에는 음성 인식이 없어서 음성 명령을 쓸 수 없어요.',
+      other: '음성 명령이 멈췄어요. 다시 시도해 주세요.',
+    },
   },
 
   camera: {

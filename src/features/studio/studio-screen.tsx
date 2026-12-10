@@ -39,6 +39,7 @@ import { useFullscreen, useMediaSession, usePolled, useWakeLock } from './use-de
 import { usePlanRunner } from './use-plan';
 import { useFrame, usePlayerSnapshot, useStudioPlayer } from './use-player';
 import { usePracticeSession } from './use-session';
+import { VoiceControl } from './voice-control';
 import { SHORTCUT_LIST, useStudioShortcuts } from './use-shortcuts';
 
 export function StudioScreen() {
@@ -455,6 +456,7 @@ function Studio({
               <Columns2 />
             </IconButton>
           ) : null}
+          <VoiceControl controller={controller} canTransform={canTransform} toggleMirror={() => setView({ mirror: !view.mirror })} />
           {finePointer ? (
             <IconButton label={t.studio.shortcuts} onClick={() => setHelpOpen(true)}>
               <Keyboard />
