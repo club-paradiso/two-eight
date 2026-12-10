@@ -15,14 +15,24 @@ import { formatBytes } from '@/lib/format';
 import type { SourceRecord } from '@/lib/types';
 import { clamp, errorMessage, newId } from '@/lib/util';
 import { useStudio } from './studio-context';
-import type { PlayerPhase } from './use-player';
+import type { PlayerPhase, CloudIssue } from './use-player';
 
 /**
  * The video, as large as the layout allows, with the user's view transform (mirror, zoom, pan,
  * rotation) and the few overlays that must sit on top of it: loading, errors, re-link, and the
  * rest / count-in countdown between loop passes.
  */
-export function Stage({ phase, onMount, className }: { phase: PlayerPhase; onMount: (el: HTMLDivElement | null) => void; className?: string }) {
+export function Stage({
+  phase,
+  cloudIssue,
+  onMount,
+  className,
+}: {
+  phase: PlayerPhase;
+  cloudIssue?: CloudIssue;
+  onMount: (el: HTMLDivElement | null) => void;
+  className?: string;
+}) {
   const { record, controller, snap, view, setView, canTransform } = useStudio();
   const t = useT();
   const frameRef = useRef<HTMLDivElement>(null);
@@ -107,7 +117,7 @@ export function Stage({ phase, onMount, className }: { phase: PlayerPhase; onMou
 
       <GapOverlay />
 
-      {phase === 'missing' ? <Relink record={record} /> : null}
+      {phase === 'missing' ? <Relink record={record} cloudIssue={cloudIssue} /> : null}
 
       {error ? (
         <div className="absolute inset-0 grid place-items-center bg-scrim p-4" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
@@ -168,7 +178,7 @@ function GapOverlay() {
   );
 }
 
-function Relink({ record }: { record: SourceRecord }) {
+function Relink({ record, cloudIssue }: { record: SourceRecord; cloudIssue?: CloudIssue }) {
   const t = useT();
   const lang = useLang();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -217,7 +227,7 @@ function Relink({ record }: { record: SourceRecord }) {
       <div className="max-w-md text-center">
         <FileVideo className="mx-auto mb-3 size-6 text-ink-2" aria-hidden />
         <p className="font-medium">{t.studio.relink.title}</p>
-        <p className="mt-1 text-[13px] leading-5 text-ink-2">{record.kind === 'cloud' ? t.studio.relink.cloud : t.studio.relink.body}</p>
+        <p className="mt-1 text-[13px] leading-5 text-ink-2">{cloudIssue ? t.studio.relink.cloud[cloudIssue] : t.studio.relink.body}</p>
         {expected ? <p className="mt-2 break-words text-xs text-ink-3">{expected}</p> : null}
         <Button className="mt-4" variant="primary" disabled={busy} onClick={() => inputRef.current?.click()}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}

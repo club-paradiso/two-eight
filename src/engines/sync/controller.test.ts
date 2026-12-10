@@ -241,6 +241,26 @@ describe('videos', () => {
     controller.dispose();
   });
 
+  it('gives a signed playback link only to the owner of the cloud copy', async () => {
+    const { controller, storage } = setup({ signedIn: ALICE });
+    storage.sources.set('mine', { blobKey: 'blob-1', cloudPath: `${ALICE.id}/blob-1` });
+    storage.sources.set('theirs', { blobKey: 'blob-9', cloudPath: `${BOB.id}/blob-9` });
+    storage.sources.set('local-only', { blobKey: 'blob-2' });
+    // Not connected yet: playbackUrl connects on its own.
+    expect(await controller.playbackUrl('mine')).toContain(`${ALICE.id}/blob-1`);
+    await expect(controller.playbackUrl('theirs')).rejects.toBeInstanceOf(CloudCopyNotOwnedError);
+    await expect(controller.playbackUrl('local-only')).rejects.toBeInstanceOf(CloudVideoUnavailableError);
+    await expect(controller.playbackUrl('nope')).rejects.toBeInstanceOf(CloudVideoUnavailableError);
+    controller.dispose();
+  });
+
+  it('refuses a playback link when signed out', async () => {
+    const { controller, storage } = setup();
+    storage.sources.set('mine', { blobKey: 'blob-1', cloudPath: `${ALICE.id}/blob-1` });
+    await expect(controller.playbackUrl('mine')).rejects.toBeInstanceOf(CloudSignedOutError);
+    controller.dispose();
+  });
+
   it('removes a cloud copy on request, only for the signed-in account', async () => {
     const { controller, backend, storage } = setup({ signedIn: ALICE, enabled: true });
     storage.sources.set('s1', { blobKey: 'blob-1', blob: new Blob(['abcd'], { type: 'video/mp4' }) });

@@ -39,8 +39,8 @@ have on port 3000, set `E2E_PORT=3000`.
 2. **Real-device pass** with `MANUAL_DEVICE_CHECKLIST.md` on iPhone (Safari), iPad, a Mac and an Android
    phone. Safari is the biggest unknown: MediaRecorder formats, OPFS, Web Speech, wake lock and fullscreen
    all differ there. Update `COMPATIBILITY_MATRIX.md` with what was actually seen.
-3. **Cloud video playback**: when a source exists only in the cloud, the studio should play it through
-   `backend.media.signedUrl()`. Today it shows the relink state.
+3. **Cloud video playback** is wired (`use-player.ts` → `CloudSyncController.playbackUrl`) but was never
+   run against a real bucket: check streaming, seeking and link expiry with a Supabase project.
 4. **YouTube end to end** with network access: link import, IFrame playback, loop and speed.
 5. **Supabase against a real project**: apply `supabase/` migrations, run the RLS tests, sign in with the
    emailed code, sync two browsers. See `SUPABASE_SETUP.md`.

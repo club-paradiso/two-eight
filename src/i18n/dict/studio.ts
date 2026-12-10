@@ -311,7 +311,11 @@ const en = {
   relink: {
     title: 'Find the video file',
     body: 'Your sections, counts and history are here, but the video file is not stored on this device (for example after restoring a backup). Choose the same file again.',
-    cloud: 'This video is in your cloud library. Turn on sync in Settings to download it here, or choose the file.',
+    cloud: {
+      'signed-out': 'This video has a copy in your cloud library. Sign in under Settings, Cloud sync, to play it here, or choose the file.',
+      'other-account': 'The cloud copy of this video belongs to another account than the one signed in. Sign in with that account, or choose the file.',
+      unreachable: 'The cloud copy of this video could not be reached. Check the connection and open the video again, or choose the file.',
+    },
     expected: 'Expected: {name} · {size}',
     choose: 'Choose the file',
     mismatchTitle: 'This file looks different',
@@ -828,7 +832,11 @@ const ko: typeof en = {
   relink: {
     title: '영상 파일을 찾아 주세요',
     body: '구간·카운트·기록은 여기 있지만, 영상 파일은 이 기기에 저장돼 있지 않아요(백업을 복원한 경우 등). 같은 파일을 다시 골라 주세요.',
-    cloud: '클라우드 보관함에 있는 영상이에요. 설정에서 동기화를 켜면 이 기기로 받을 수 있고, 파일을 직접 골라도 돼요.',
+    cloud: {
+      'signed-out': '이 영상은 클라우드 보관함에 사본이 있어요. 설정의 클라우드 동기화에서 로그인하면 여기서 재생할 수 있고, 파일을 직접 골라도 돼요.',
+      'other-account': '이 영상의 클라우드 사본은 지금 로그인한 계정이 아닌 다른 계정의 것이에요. 그 계정으로 로그인하거나 파일을 직접 골라 주세요.',
+      unreachable: '이 영상의 클라우드 사본에 연결하지 못했어요. 인터넷 연결을 확인하고 영상을 다시 열거나, 파일을 직접 골라 주세요.',
+    },
     expected: '원래 파일: {name} · {size}',
     choose: '파일 고르기',
     mismatchTitle: '원래 파일과 달라 보여요',

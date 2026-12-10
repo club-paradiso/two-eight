@@ -313,6 +313,21 @@ export class CloudSyncController {
     }
   }
 
+  /**
+   * A short-lived signed link to stream a source's cloud copy, for when its bytes are not on this
+   * device. Connects first if needed. Only the signed-in owner of the copy gets a link.
+   */
+  async playbackUrl(sourceId: string): Promise<string> {
+    await this.connect();
+    const { backend } = this.requireReady();
+    const user = this.requireUser();
+    const source = await this.deps.storage.getSource(sourceId);
+    const parsed = source?.cloudPath ? parseCloudPath(source.cloudPath) : null;
+    if (!source || !parsed) throw new CloudVideoUnavailableError();
+    if (parsed.userId !== user.id) throw new CloudCopyNotOwnedError();
+    return backend.media.signedUrl(parsed.blobKey);
+  }
+
   /** Removes the cloud copy of a source (the copy on this device stays). */
   async removeCloudCopy(sourceId: string): Promise<void> {
     const { backend } = this.requireReady();

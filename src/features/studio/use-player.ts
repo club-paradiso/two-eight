@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PlaybackController, type PlayerSnapshot } from '@/engines/playback/controller';
 import { loadBlob } from '@/engines/storage/blob-store';
+import { CloudCopyNotOwnedError, CloudSignedOutError } from '@/engines/sync/controller';
+import { getCloudSync } from '@/hooks/use-cloud-sync';
 import { HtmlVideoSource } from '@/engines/video-source/local';
 import type { VideoSource } from '@/engines/video-source/types';
 import { YouTubeSource } from '@/engines/video-source/youtube';
@@ -17,14 +19,19 @@ import type { Language, SourceRecord } from '@/lib/types';
 
 export type PlayerPhase = 'loading' | 'ready' | 'missing';
 
+/** Why a video whose bytes are not here could not be streamed from its cloud copy either. */
+export type CloudIssue = 'signed-out' | 'other-account' | 'unreachable';
+
 interface PlayerState {
   key: string;
   phase: PlayerPhase;
   controller: PlaybackController | null;
+  /** Set with phase 'missing' when the source has a cloud copy that could not be played. */
+  cloudIssue?: CloudIssue;
 }
 
 function recordKey(record: SourceRecord): string {
-  return [record.id, record.kind, record.storage ?? '', record.blobKey ?? '', record.youtubeId ?? ''].join('|');
+  return [record.id, record.kind, record.storage ?? '', record.blobKey ?? '', record.youtubeId ?? '', record.cloudPath ?? ''].join('|');
 }
 
 export interface PlayerOptions {
@@ -62,15 +69,31 @@ export function useStudioPlayer(record: SourceRecord, mountEl: HTMLElement | nul
           blob = null;
         }
         if (cancelled) return;
-        if (!blob) {
+        const cloud = !blob && record.cloudPath ? getCloudSync() : null;
+        if (blob) {
+          source = new HtmlVideoSource({
+            kind: record.kind === 'recording' ? 'recording' : 'local',
+            blob,
+            knownDurationSec: record.durationSec,
+          });
+        } else if (cloud) {
+          // Not on this device, but the signed-in account has a copy: stream it through a signed link.
+          let url: string;
+          try {
+            url = await cloud.playbackUrl(record.id);
+          } catch (error) {
+            if (cancelled) return;
+            const cloudIssue: CloudIssue =
+              error instanceof CloudSignedOutError ? 'signed-out' : error instanceof CloudCopyNotOwnedError ? 'other-account' : 'unreachable';
+            setState({ key, phase: 'missing', controller: null, cloudIssue });
+            return;
+          }
+          if (cancelled) return;
+          source = new HtmlVideoSource({ kind: 'cloud', url, knownDurationSec: record.durationSec });
+        } else {
           setState({ key, phase: 'missing', controller: null });
           return;
         }
-        source = new HtmlVideoSource({
-          kind: record.kind === 'recording' ? 'recording' : 'local',
-          blob,
-          knownDurationSec: record.durationSec,
-        });
       }
       controller = new PlaybackController(source);
       setState({ key, phase: 'ready', controller });

@@ -508,6 +508,7 @@ function Studio({
             >
               <Stage
                 phase={player.phase}
+                cloudIssue={player.cloudIssue}
                 onMount={setMountEl}
                 className={clsx(
                   companionLayout === 'side'
