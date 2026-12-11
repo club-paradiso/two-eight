@@ -28,6 +28,7 @@ import {
   type RawPose,
 } from './runtime';
 import { LatencyWindow } from './stats';
+import { BASE_PATH } from '@/lib/base-path';
 import type { PoseBackend, PoseDetection, PoseModel } from './types';
 
 /** See `PoseEstimatorOptions.minPoseDetectionConfidence`. */
@@ -439,7 +440,7 @@ export async function createPoseEstimator(options: PoseEstimatorOptions): Promis
   const runningMode = options.runningMode ?? 'VIDEO';
   const inputEdge = options.inputEdge ?? 512;
   const timeoutMs = options.detectTimeoutMs ?? 15_000;
-  const urls = resolveAssetUrls(options.baseUrl ?? '', model, location.href);
+  const urls = resolveAssetUrls(options.baseUrl ?? BASE_PATH, model, location.href);
   await preflight(urls, signal);
 
   const baseConfig = {

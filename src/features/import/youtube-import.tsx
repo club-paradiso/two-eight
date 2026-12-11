@@ -10,6 +10,7 @@ import { buildSearchQuery, parseYouTubeUrl, youTubeSearchPageUrl, youTubeThumbna
 import { useMounted, useOnline } from '@/hooks/use-env';
 import { fmt, useT } from '@/i18n';
 import { formatTimecode } from '@/lib/format';
+import { IS_STATIC_SITE } from '@/lib/base-path';
 import { studioHref } from '@/lib/routes';
 import type { SourceRole } from '@/lib/types';
 import { ImportError, importYouTubeVideo } from './pipeline';
@@ -62,6 +63,8 @@ export function YouTubeImport({ projectId, role, onRoleHint }: { projectId?: str
   // Title lookup through our own route (official oEmbed; the browser never calls YouTube directly here).
   useEffect(() => {
     if (!parsed) return;
+    // The static site has no server route to ask; the title field simply stays manual.
+    if (IS_STATIC_SITE) return;
     const controller = new AbortController();
     fetch(`/api/youtube/oembed?v=${encodeURIComponent(parsed.videoId)}`, { signal: controller.signal })
       .then(async (response) => {
@@ -182,7 +185,7 @@ export function YouTubeImport({ projectId, role, onRoleHint }: { projectId?: str
             <div className="min-w-0 flex-1 space-y-2">
               <Field
                 label={t.importing.youtube.titleLabel}
-                hint={lookup === 'loading' ? t.importing.youtube.titleLoading : lookup === 'missing' && !title ? t.importing.youtube.titleHint : channel ?? undefined}
+                hint={lookup === 'loading' ? t.importing.youtube.titleLoading : (lookup === 'missing' || IS_STATIC_SITE) && !title ? t.importing.youtube.titleHint : channel ?? undefined}
               >
                 {(id) => <TextInput id={id} value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />}
               </Field>
@@ -222,7 +225,7 @@ export function YouTubeImport({ projectId, role, onRoleHint }: { projectId?: str
 function YouTubeSearch({ onPick }: { onPick: (result: SearchResult, preset: SearchPreset | null) => void }) {
   const t = useT();
   const online = useOnline();
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [configured, setConfigured] = useState<boolean | null>(IS_STATIC_SITE ? false : null);
   const [artist, setArtist] = useState('');
   const [song, setSong] = useState('');
   const [member, setMember] = useState('');
@@ -235,6 +238,7 @@ function YouTubeSearch({ onPick }: { onPick: (result: SearchResult, preset: Sear
 
   useEffect(() => {
     let cancelled = false;
+    if (IS_STATIC_SITE) return;
     fetch('/api/youtube/search')
       .then((response) => response.json() as Promise<{ configured?: boolean }>)
       .then((body) => {

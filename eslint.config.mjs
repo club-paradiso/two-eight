@@ -19,6 +19,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     '.next/**',
     'out/**',
+    '.pages-aside/**',
     'node_modules/**',
     'next-env.d.ts',
     'public/**',

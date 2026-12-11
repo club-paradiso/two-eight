@@ -13,6 +13,7 @@ Environment for every run below: Linux container, 4 vCPU (Intel Xeon 2.1 GHz), h
 | Unit tests | `pnpm test` | 1103 passed in 60 files (node env, fake IndexedDB) |
 | Production build | `pnpm build` | passes; 13 routes, the app routes prerendered as static pages; `/dev/*` routes return 404 in production |
 | E2E | `pnpm e2e` | 9 of 9 passed on a production build (desktop + Pixel 7 profile) |
+| Static Pages build | `PAGES_BASE_PATH=/two-eight pnpm build:pages` | passes; same 9 E2E specs pass against it under `/two-eight/` via `scripts/serve-pages.mjs` (a local imitation of Pages) |
 
 ### What the E2E specs cover
 
@@ -78,7 +79,16 @@ React DOM (~73 KB compressed), the Next.js runtime (~47 KB) and the shared UI ch
 `idb` (~89 KB). supabase-js (~65 KB) is a separate chunk that is not loaded unless cloud sync connects.
 `/settings` is the slowest page under throttling.
 
+## Static GitHub Pages build (checked locally, Chromium)
+
+- Built output has no doubled base path in the manifest, icon links, or CSS/JS URLs; pose models and WASM are in the artifact.
+- The service worker registers with scope `/two-eight/`, precaches the 6 routes, and library, settings and home open offline.
+- Pose comparison runs under the sub-path (the camera E2E loads the model from `/two-eight/models/`).
+- No 4xx responses while browsing online.
+
 ## Not tested
+
+- The live site on github.io: the workflow has not run yet; the checks above use a local server that imitates Pages.
 
 - Any real device: iPhone 12, iPad Air 4, MacBook Air M1, Android phones (see `MANUAL_DEVICE_CHECKLIST.md`).
 - Safari / WebKit, Firefox, Samsung Internet (Playwright here has Chromium only).

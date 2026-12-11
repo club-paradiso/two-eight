@@ -1,47 +1,14 @@
 import type { NextConfig } from 'next';
+import { contentSecurityPolicy } from './src/lib/csp';
 
 const isProd = process.env.NODE_ENV === 'production';
 
 /**
- * Hosts the browser is allowed to talk to. Everything else is blocked by CSP,
- * which is the technical backstop for the "no hidden network requests" rule.
+ * DEPLOY_TARGET=pages builds a fully static site for GitHub Pages (see scripts/build-pages.mjs):
+ * `output: 'export'`, served under /<repo>. No server means no custom headers and no API routes.
  */
-function supabaseOrigin(): string | null {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!raw) return null;
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return null;
-  }
-}
-
-function contentSecurityPolicy(): string {
-  const supabase = supabaseOrigin();
-  const connect = ["'self'", 'blob:', 'data:'];
-  if (supabase) {
-    connect.push(supabase, supabase.replace(/^http/, 'ws'));
-  }
-  const directives: Record<string, string[]> = {
-    'default-src': ["'self'"],
-    // Next.js inlines its bootstrap scripts; MediaPipe needs wasm compilation.
-    'script-src': ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", 'https://www.youtube.com'],
-    'style-src': ["'self'", "'unsafe-inline'"],
-    'img-src': ["'self'", 'data:', 'blob:', 'https://i.ytimg.com'],
-    'media-src': ["'self'", 'blob:', ...(supabase ? [supabase] : [])],
-    'font-src': ["'self'", 'data:'],
-    'connect-src': connect,
-    'worker-src': ["'self'", 'blob:'],
-    'frame-src': ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
-    'frame-ancestors': ["'none'"],
-    'base-uri': ["'self'"],
-    'form-action': ["'self'"],
-    'object-src': ["'none'"],
-  };
-  return Object.entries(directives)
-    .map(([key, values]) => `${key} ${values.join(' ')}`)
-    .join('; ');
-}
+const isPages = process.env.DEPLOY_TARGET === 'pages';
+const basePath = isPages ? (process.env.PAGES_BASE_PATH ?? '').replace(/\/+$/, '') : '';
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -57,22 +24,33 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  async headers() {
-    return [
-      { source: '/:path*', headers: securityHeaders },
-      {
-        source: '/sw.js',
-        headers: [
-          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
-          { key: 'Service-Worker-Allowed', value: '/' },
-        ],
-      },
-      {
-        source: '/(mediapipe|models)/:path*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
-      },
-    ];
-  },
+  ...(isPages
+    ? {
+        output: 'export',
+        basePath,
+        // Pages answers /library/ with library/index.html and redirects /library; one canonical URL avoids cached redirects.
+        trailingSlash: true,
+        images: { unoptimized: true },
+        env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_STATIC_SITE: '1' },
+      }
+    : {
+        async headers() {
+          return [
+            { source: '/:path*', headers: securityHeaders },
+            {
+              source: '/sw.js',
+              headers: [
+                { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+                { key: 'Service-Worker-Allowed', value: '/' },
+              ],
+            },
+            {
+              source: '/(mediapipe|models)/:path*',
+              headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+            },
+          ];
+        },
+      }),
 };
 
 export default nextConfig;
