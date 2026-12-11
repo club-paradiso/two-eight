@@ -45,6 +45,7 @@ or require a paid AI service.
 | `pnpm test:media` | generate synthetic test clips with ffmpeg into `e2e/.media` |
 | `pnpm e2e` | Playwright (Chromium) against a production build |
 | `pnpm doctor` | lint + typecheck + test + build |
+| `pnpm build:pages` · `pnpm serve:pages` | static GitHub Pages build into `out/` (set `PAGES_BASE_PATH=/two-eight`) · serve it like Pages does |
 
 ## Docs
 

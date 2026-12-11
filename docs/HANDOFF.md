@@ -6,8 +6,9 @@ Read this, then `IMPLEMENTATION_STATUS.md`, then `TEST_REPORT.md`. Conventions a
 
 - The work lives on branch `claude/wizardly-goldberg-cew9yg`, in draft pull request #1 into `main`.
   `main` was created at the first (foundation) commit so the pull request shows the rest of the work.
-- Nothing is deployed. `docs/DEPLOY.md` describes a deployment; doing it needs the owner's approval
-  (hosting account, domain, and optionally a YouTube API key and a Supabase project).
+- A GitHub Pages workflow (`.github/workflows/pages.yml`) was added on request. It has not run on GitHub yet:
+  it needs Settings → Pages → Source = "GitHub Actions" and the workflow on `main` (see `docs/DEPLOY.md`).
+  Nothing else is deployed; a server deploy (Vercel/Node) still needs the owner's approval.
 - Generated, git-ignored files: `public/sw.js` (built by `pnpm build`), `public/mediapipe/*` and
   `public/models/*` (fetched by `pnpm assets`, SHA-256 pinned), `e2e/.media/*` (built by `pnpm test:media`).
 

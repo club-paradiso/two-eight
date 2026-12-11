@@ -11,6 +11,7 @@ import { useCloudSyncRunner } from '@/hooks/use-cloud-sync';
 import { useOnline } from '@/hooks/use-env';
 import { getT, useT } from '@/i18n';
 import { applyDocumentSettings, useSettingsStore } from '@/stores/settings';
+import { withBase } from '@/lib/base-path';
 import { Notice } from '../ui/controls';
 import { Wordmark } from './logo';
 
@@ -57,7 +58,7 @@ function useServiceWorker(): void {
     };
 
     navigator.serviceWorker
-      .register('/sw.js', { scope: '/' })
+      .register(withBase('/sw.js'), { scope: withBase('/') })
       .then((registration) => {
         if (registration.waiting && hadController) offer(registration);
         registration.addEventListener('updatefound', () => {

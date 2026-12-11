@@ -14,6 +14,8 @@
     "dev": "next dev",
     "prebuild": "node scripts/fetch-assets.mjs --soft && node scripts/build-sw.mjs",
     "build": "next build",
+    "build:pages": "node scripts/build-pages.mjs",
+    "serve:pages": "node scripts/serve-pages.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

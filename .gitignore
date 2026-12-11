@@ -33,3 +33,4 @@ coverage/
 
 # generated per build (see scripts/build-sw.mjs)
 public/sw.js
+.pages-aside/

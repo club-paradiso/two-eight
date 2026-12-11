@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { importAndOpen, openApp, seekVideo, videoTime, waitForVideo } from './support/app';
+import { BASE, importAndOpen, openApp, seekVideo, videoTime, waitForVideo } from './support/app';
 
 /**
  * The core learning journey, with no network services, no AI service and no account.
@@ -89,11 +89,11 @@ test('import → loop → counts → section → speed ladder → finish → pro
   await expect(page.getByText('Practice saved.')).toBeVisible();
 
   // 14. Progress shows the real session (no invented numbers).
-  await page.goto('/progress');
+  await page.goto(`${BASE}/progress`);
   await expect(page.locator('main')).toContainText('count-120');
 
   // 15. The library lists the project.
-  await page.goto('/library');
+  await page.goto(`${BASE}/library`);
   await expect(page.locator('main')).toContainText('count-120');
 
   // 16. Everything survives a reload: section and counts are still there.
